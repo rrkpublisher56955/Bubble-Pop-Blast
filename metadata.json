@@ -1,0 +1,6 @@
+{
+  "name": "Bubble Pop Blast",
+  "description": "A bouncy, physics-based bubble shooter with pegs, rubbery bounces, and splash-popping cascades.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
