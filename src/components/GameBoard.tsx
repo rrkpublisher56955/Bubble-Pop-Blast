@@ -1051,6 +1051,33 @@ export default function GameBoard() {
       const state = stateRef.current;
       state.gameTick++;
 
+      // Handle pause state
+      if (gameState === 'paused') {
+        if (state.mouseRipples) {
+          for (let i = state.mouseRipples.length - 1; i >= 0; i--) {
+            const r = state.mouseRipples[i];
+            r.radius += r.speed;
+            r.alpha -= 0.02;
+            if (r.alpha <= 0) {
+              state.mouseRipples.splice(i, 1);
+            }
+          }
+        }
+        return;
+      }
+
+      // Update mouse ripples
+      if (state.mouseRipples) {
+        for (let i = state.mouseRipples.length - 1; i >= 0; i--) {
+          const r = state.mouseRipples[i];
+          r.radius += r.speed;
+          r.alpha -= 0.02;
+          if (r.alpha <= 0) {
+            state.mouseRipples.splice(i, 1);
+          }
+        }
+      }
+
       // Increment spawn timer if applicable
       const diffSetting = DIFFICULTY_SETTINGS[difficulty];
       if (diffSetting.spawnTimerMax > 0 && gameState === 'playing' && !state.activeBubble) {
@@ -1279,18 +1306,33 @@ export default function GameBoard() {
               const popMediansX = cluster.reduce((sum, cl) => sum + state.bubbleGrid[cl.r][cl.c]!.x, 0) / cluster.length;
               const popMediansY = cluster.reduce((sum, cl) => sum + state.bubbleGrid[cl.r][cl.c]!.y, 0) / cluster.length;
 
+              // Increment combo
+              const nextCombo = comboCount + 1;
+              setComboCount(nextCombo);
+
+              // Calculate multiplier based on combo count (1.0 base, adds 0.5 per consecutive rapid cluster pop)
+              const comboMultiplier = 1.0 + (nextCombo - 1) * 0.5;
+
               // Pop direct cluster nodes
               cluster.forEach((cell) => {
-                popBubble(cell.r, cell.c, false);
+                popBubble(cell.r, cell.c, false, comboMultiplier);
               });
 
               // Activate SPLASH ZONE to blast surrounding items!
               const splashRadius = 145; // wide splash area
-              triggerSplashZone(popMediansX, popMediansY, splashRadius);
+              triggerSplashZone(popMediansX, popMediansY, splashRadius, comboMultiplier);
 
               // Cleanup orphan floating bubble locks
-              resolveFloatingBubbles();
+              resolveFloatingBubbles(comboMultiplier);
+
+              // Spawn dynamic floating combo text on canvas if we have a combo!
+              if (nextCombo > 1) {
+                addFloatingScore(popMediansX, popMediansY - 45, `COMBO x${nextCombo}!`, '#FFE75C');
+              }
             } else {
+              // Reset combo on mismatch
+              setComboCount(0);
+
               // No pop. Wiggle the landing neighbor node column structure on snapping
               const landingNode = state.bubbleGrid[r][c];
               if (landingNode) {
@@ -1512,6 +1554,19 @@ export default function GameBoard() {
         ctx.moveTo(0, y);
         ctx.lineTo(CANVAS_WIDTH, y);
         ctx.stroke();
+      }
+
+      // Draw subtle interactive mouse hover ripples on background
+      if (state.mouseRipples) {
+        state.mouseRipples.forEach((r) => {
+          ctx.save();
+          ctx.strokeStyle = `rgba(165, 180, 252, ${r.alpha})`; // soft indigo highlight
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
       }
 
       // Draw subtle ceiling grid line
@@ -1889,6 +1944,26 @@ export default function GameBoard() {
     const serverY = e.clientY - rect.top;
 
     stateRef.current.mousePos = { x: serverX, y: serverY };
+
+    // Spawn subtle interactive hover ripples
+    const state = stateRef.current;
+    if (!state.mouseRipples) {
+      state.mouseRipples = [];
+    }
+
+    const lastR = state.mouseRipples[state.mouseRipples.length - 1];
+    const distSinceLast = lastR ? Math.hypot(serverX - lastR.x, serverY - lastR.y) : 999;
+
+    if (distSinceLast > 35 && state.mouseRipples.length < 8) {
+      state.mouseRipples.push({
+        x: serverX,
+        y: serverY,
+        radius: 2,
+        maxRadius: 25,
+        alpha: 0.35,
+        speed: 1.2
+      });
+    }
     
     // Core muzzle center coords
     const muzzleX = CANVAS_WIDTH / 2;
@@ -1946,6 +2021,21 @@ export default function GameBoard() {
               </div>
             </div>
           </div>
+
+          {/* Persistent header Local Best banner */}
+          <div className="bg-slate-950/50 backdrop-blur-xl border border-yellow-500/20 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+            <div className="flex flex-col">
+              <span className="text-[10px] uppercase tracking-widest text-[#FFE75C] font-black block mb-1.5 leading-none flex items-center gap-1">
+                <Award className="w-3.5 h-3.5 text-[#FFE75C]" /> Local Best
+              </span>
+              <div className="text-xl font-bold text-white font-mono tracking-widest flex items-center gap-1.5 leading-none">
+                <span className="text-yellow-400 text-sm">★</span>
+                <span className="inline-block">
+                  {localBest.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center justify-between md:justify-end gap-6 w-full md:w-auto">
@@ -1986,8 +2076,20 @@ export default function GameBoard() {
               <div className="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-pink-400 via-indigo-400 to-sky-400 tracking-tight glow-pink">
                 {stats.score.toLocaleString()}
               </div>
-              <div className="mt-2 bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-fit">
-                BOUNCERS x{(1.0 + activeLevelConfig.bounceElasticity * 2).toFixed(1)}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                <div className="bg-indigo-500/20 text-indigo-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-fit">
+                  BOUNCERS x{(1.0 + activeLevelConfig.bounceElasticity * 2).toFixed(1)}
+                </div>
+                {comboCount > 0 && (
+                  <motion.div
+                    initial={{ scale: 0.8, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    className="bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full w-fit flex items-center gap-1"
+                  >
+                    <Sparkles className="w-3 h-3 text-yellow-300 animate-pulse" />
+                    <span>Combo x{comboCount} ({Math.round((1.0 + (comboCount - 1) * 0.5) * 100)}%)</span>
+                  </motion.div>
+                )}
               </div>
             </div>
 
@@ -2081,15 +2183,24 @@ export default function GameBoard() {
           <div className="absolute inset-0 opacity-[0.03] pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.2) 1px, transparent 0)', backgroundSize: '32px 32px' }} />
           
           {/* Subheader overlay */}
-          <div className="w-full flex items-center justify-between px-2 mb-3 text-xs select-none z-10">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse shadow-md" />
-              <span className="font-mono text-slate-400 text-[10px] uppercase tracking-wider">Antigravity Simulation: Active</span>
+          <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between px-2 mb-3 gap-2 text-xs select-none z-10">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-emerald-400 rounded-full animate-pulse shadow-md" />
+                <span className="font-mono text-slate-400 text-[10px] uppercase tracking-wider">Antigravity Simulation: Active</span>
+              </div>
+              
+              <div className="flex items-center gap-1 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">
+                <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="font-mono text-[9px] text-indigo-300 uppercase">
+                  Progression Lv.{Math.floor(stats.score / 500) + 1} (Speed +{Math.max(0, Math.round(((Math.floor(stats.score / 500) + 1) - 1) * 12))}%)
+                </span>
+              </div>
             </div>
             
             <button
               onClick={() => initLevel(currentLevelIdx)}
-              className="flex items-center gap-1.5 py-1 px-3 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/15 transition-all"
+              className="flex items-center gap-1.5 py-1 px-3 rounded-lg border border-white/10 bg-white/5 text-slate-300 hover:text-white hover:bg-white/15 transition-all w-fit sm:w-auto"
               id="reset_viewport_action"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -2109,9 +2220,63 @@ export default function GameBoard() {
               className="block cursor-crosshair w-full aspect-[29/38]"
             />
 
+            {/* Active Gameplay Pause Button Overlay */}
+            {gameState === 'playing' && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  gameAudio.playClick();
+                  setGameState('paused');
+                }}
+                className="absolute top-3 right-3 bg-slate-950/60 backdrop-blur-md border border-white/10 hover:border-indigo-400 hover:bg-slate-900 text-white p-2 rounded-xl transition-all shadow-lg z-10 cursor-pointer"
+                title="Pause Game [Spacebar]"
+                id="active_game_pause_overlay_button"
+              >
+                <Pause className="w-4 h-4" />
+              </button>
+            )}
+
             {/* OVERLAY GAME STATES */}
             <AnimatePresence>
               
+              {/* Paused Screen */}
+              {gameState === 'paused' && (
+                <motion.div 
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-10"
+                >
+                  <div className="space-y-4 max-w-sm">
+                    <motion.div 
+                      initial={{ scale: 0.5, y: 15 }}
+                      animate={{ scale: 1.0, y: 0 }}
+                      transition={{ type: 'spring', damping: 15 }}
+                      className="p-4 bg-indigo-500/10 rounded-full border border-indigo-500/20 inline-block shadow-lg"
+                    >
+                      <Pause className="w-12 h-12 text-indigo-400 animate-pulse" />
+                    </motion.div>
+                    
+                    <div className="space-y-1">
+                      <h3 className="text-3xl font-black tracking-tight text-white uppercase italic">PROTOCOL PAUSED</h3>
+                      <p className="text-xs text-slate-400">Tactical calculations suspended. Spacebar to resume.</p>
+                    </div>
+
+                    <button
+                      onClick={() => {
+                        gameAudio.playClick();
+                        setGameState('playing');
+                      }}
+                      className="w-full py-3 px-5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-indigo-500/30 font-mono uppercase cursor-pointer"
+                      id="resume_game_overlay_button"
+                    >
+                      <Play className="w-4 h-4 fill-current" />
+                      <span>RESUME EMULATOR</span>
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
               {/* Victory Screen */}
               {gameState === 'victory' && (
                 <motion.div 
@@ -2386,9 +2551,10 @@ export default function GameBoard() {
             <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black shadow-lg text-slate-400 hover:bg-white/10 select-none text-xs">A</div>
             <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black shadow-lg text-indigo-400 select-none text-xs">D</div>
             <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black shadow-lg text-indigo-400 select-none text-xs">Q</div>
+            <div className="px-3 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center font-black shadow-lg text-indigo-400 select-none text-xs">SPACE</div>
           </div>
           <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">
-            A/D to Fine-Tune Aim • Q to Swap Globlets
+            A/D to Fine-Tune Aim • Q to Swap Globlets • Space to Pause
           </span>
         </div>
 
