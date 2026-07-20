@@ -349,8 +349,18 @@ const DIFFICULTY_SETTINGS: Record<'easy' | 'medium' | 'hard' | 'nightmare', Diff
 export default function GameBoard() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Sound Mute state
-  const [isMuted, setIsMuted] = useState(false);
+  // Sound Mute state loaded from localStorage
+  const [isMuted, setIsMuted] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('bubble_shooter_sound_muted');
+      return saved === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Countdown timer limit state
+  const [timeLeft, setTimeLeft] = useState<number>(90);
 
   // Active level indexing
   const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
@@ -365,6 +375,9 @@ export default function GameBoard() {
 
   // High score persistent state loaded from localStorage
   const [localBest, setLocalBest] = useState<number>(0);
+
+  // Leaderboard persistent state
+  const [leaderboard, setLeaderboard] = useState<number[]>([]);
 
   // Return dynamically expanded bubble color pool based on score performance (every 500pts adds a color)
   const getAllowedColors = (currentDiff = difficulty, currentScore = stats.score) => {
@@ -439,25 +452,91 @@ export default function GameBoard() {
     mouseRipples: []
   });
 
-  // Toggle Mute Audio
+  // Toggle Mute Audio and persist in localStorage
   const handleToggleMute = () => {
     const nextMute = !isMuted;
     setIsMuted(nextMute);
-    gameAudio.setMute(nextMute);
+    try {
+      localStorage.setItem('bubble_shooter_sound_muted', nextMute ? 'true' : 'false');
+    } catch (err) {
+      console.warn('Unable to write to localStorage:', err);
+    }
     gameAudio.playClick();
   };
 
-  // Load local best from localStorage
+  // Sync isMuted state with gameAudio engine
+  useEffect(() => {
+    gameAudio.setMute(isMuted);
+  }, [isMuted]);
+
+  // Handle countdown timer once per second when game is actively playing
+  // Tick interval decreases (timer ticks faster) as user's score increases to scale difficulty dynamically
+  useEffect(() => {
+    if (gameState !== 'playing') return;
+
+    const scoreFactor = Math.min(5, Math.floor(stats.score / 2000));
+    const intervalMs = Math.max(500, 1000 - scoreFactor * 100);
+
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          setGameState('game_over');
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, intervalMs);
+
+    return () => clearInterval(interval);
+  }, [gameState, stats.score]);
+
+  // Load local best & top-5 leaderboard from localStorage
   useEffect(() => {
     try {
       const savedBest = localStorage.getItem('bubble_shooter_local_best');
       if (savedBest) {
         setLocalBest(parseInt(savedBest, 10) || 0);
       }
+
+      const savedLeaderboard = localStorage.getItem('bubble_shooter_leaderboard');
+      if (savedLeaderboard) {
+        setLeaderboard(JSON.parse(savedLeaderboard));
+      } else {
+        const defaults = [15000, 10000, 7500, 5000, 2500];
+        localStorage.setItem('bubble_shooter_leaderboard', JSON.stringify(defaults));
+        setLeaderboard(defaults);
+      }
     } catch (err) {
       console.warn('Unable to access localStorage:', err);
+      setLeaderboard([15000, 10000, 7500, 5000, 2500]);
     }
   }, []);
+
+  // Save score to top-5 high score board
+  const saveScoreToLeaderboard = (scoreToSave: number) => {
+    if (scoreToSave <= 0) return;
+    try {
+      const saved = localStorage.getItem('bubble_shooter_leaderboard');
+      let currentScores: number[] = saved ? JSON.parse(saved) : [15000, 10000, 7500, 5000, 2500];
+      if (!Array.isArray(currentScores)) currentScores = [15000, 10000, 7500, 5000, 2500];
+      
+      currentScores.push(scoreToSave);
+      currentScores.sort((a, b) => b - a);
+      const topScores = currentScores.slice(0, 5);
+      localStorage.setItem('bubble_shooter_leaderboard', JSON.stringify(topScores));
+      setLeaderboard(topScores);
+    } catch (err) {
+      console.warn('Unable to write leaderboard:', err);
+    }
+  };
+
+  // Register score when entering a terminal state (game_over or victory)
+  useEffect(() => {
+    if (gameState === 'game_over' || gameState === 'victory') {
+      saveScoreToLeaderboard(stats.score);
+    }
+  }, [gameState, stats.score]);
 
   // Update local best when stats.score changes
   useEffect(() => {
@@ -539,6 +618,7 @@ export default function GameBoard() {
     });
     setGameState('playing');
     setSpawnPercent(0);
+    setTimeLeft(90);
 
     // Build PEGS
     const pegs: Peg[] = config.pegs.map((p, index) => ({
@@ -1051,6 +1131,9 @@ export default function GameBoard() {
       const state = stateRef.current;
       state.gameTick++;
 
+      // Dynamic difficulty: as the player's score increases, we increase speed/gravity scaling (up to 2.0x)
+      const scoreDiffFactor = 1.0 + Math.min(1.0, stats.score / 5000);
+
       // Handle pause state
       if (gameState === 'paused') {
         if (state.mouseRipples) {
@@ -1078,10 +1161,10 @@ export default function GameBoard() {
         }
       }
 
-      // Increment spawn timer if applicable
+      // Increment spawn timer if applicable (accelerated by score difficulty multiplier)
       const diffSetting = DIFFICULTY_SETTINGS[difficulty];
       if (diffSetting.spawnTimerMax > 0 && gameState === 'playing' && !state.activeBubble) {
-        state.spawnTimer++;
+        state.spawnTimer += scoreDiffFactor;
         if (state.spawnTimer >= diffSetting.spawnTimerMax) {
           state.spawnTimer = 0;
           shiftGridDown();
@@ -1105,8 +1188,8 @@ export default function GameBoard() {
         ab.vx *= 0.998;
         ab.vy *= 0.998;
 
-        // Gravity curve pulls downward very gently based on config and difficulty scale
-        ab.vy += activeLevelConfig.gravityY * DIFFICULTY_SETTINGS[difficulty].speedMultiplier;
+        // Gravity curve pulls downward based on config, difficulty mode, and dynamically escalates with score
+        ab.vy += activeLevelConfig.gravityY * DIFFICULTY_SETTINGS[difficulty].speedMultiplier * scoreDiffFactor;
 
         // Step coordinates
         ab.x += ab.vx;
@@ -1149,7 +1232,7 @@ export default function GameBoard() {
           const minDist = ab.radius + peg.radius;
 
           if (dist < minDist) {
-            // Elastic normal reflection
+            // Normal collision vectors
             const nx = dx / dist;
             const ny = dy / dist;
 
@@ -1161,9 +1244,26 @@ export default function GameBoard() {
             const rVelocityNormal = ab.vx * nx + ab.vy * ny;
 
             if (rVelocityNormal < 0) { // moving towards each other
-              const impulse = -(1 + activeLevelConfig.bounceElasticity) * rVelocityNormal;
-              ab.vx += impulse * nx;
-              ab.vy += impulse * ny;
+              // Rubbery Bounce and friction parameters
+              const bounciness = 0.85; // Rubbery bounciness/rebound
+              const friction = 0.90;   // Rubbery tangential friction
+
+              // Tangent vector
+              const tx = -ny;
+              const ty = nx;
+
+              // Tangential velocity component
+              const rVelocityTangent = ab.vx * tx + ab.vy * ty;
+
+              // Swirl / rolling effect: add a slight rolling impulse that guides
+              // the bubble along the curvature of the peg for a natural swirl
+              const swirlStrength = 0.45;
+              const swirlDirection = rVelocityTangent > 0 ? 1 : -1;
+              const swirledTangentVelocity = rVelocityTangent * friction + swirlDirection * swirlStrength;
+
+              // Reconstruct velocity (normal rebound + tangential slide & swirl)
+              ab.vx = nx * (-rVelocityNormal * bounciness) + tx * swirledTangentVelocity;
+              ab.vy = ny * (-rVelocityNormal * bounciness) + ty * swirledTangentVelocity;
 
               // Play bumper chimes/taps
               const strength = Math.hypot(ab.vx, ab.vy) / 12;
@@ -1354,7 +1454,8 @@ export default function GameBoard() {
       for (let i = state.fallingBubbles.length - 1; i >= 0; i--) {
         const fb = state.fallingBubbles[i];
         
-        fb.vy += 0.22; // heavy gravity pulls falling cascades down fast!
+        // Dynamic difficulty: gravity speed increases as score increases
+        fb.vy += 0.22 * scoreDiffFactor;
         fb.vx *= 0.995;
 
         fb.x += fb.vx;
@@ -1388,9 +1489,20 @@ export default function GameBoard() {
 
             const speedNormal = fb.vx * nx + fb.vy * ny;
             if (speedNormal < 0) {
-              const impulse = -1.65 * speedNormal;
-              fb.vx += impulse * nx;
-              fb.vy += impulse * ny;
+              // Rubbery Bounce and friction parameters
+              const bounciness = 0.75;
+              const friction = 0.88;
+              
+              const tx = -ny;
+              const ty = nx;
+              
+              const speedTangent = fb.vx * tx + fb.vy * ty;
+              const swirlStrength = 0.6;
+              const swirlDirection = speedTangent > 0 ? 1 : -1;
+              const swirledTangentVelocity = speedTangent * friction + swirlDirection * swirlStrength;
+
+              fb.vx = nx * (-speedNormal * bounciness) + tx * swirledTangentVelocity;
+              fb.vy = ny * (-speedNormal * bounciness) + ty * swirledTangentVelocity;
 
               peg.wiggleTime = 10;
               peg.hitCount++;
@@ -2038,8 +2150,8 @@ export default function GameBoard() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between md:justify-end gap-6 w-full md:w-auto">
-          <div className="text-right">
+        <div className="flex items-center justify-between md:justify-end gap-4 w-full md:w-auto">
+          <div className="text-right mr-2 hidden sm:block">
             <span className="text-[10px] uppercase tracking-widest text-slate-400 font-bold block">
               Zone Code Vector
             </span>
@@ -2048,6 +2160,30 @@ export default function GameBoard() {
             </span>
           </div>
           
+          {/* Sound Toggle UI Button */}
+          <button
+            onClick={handleToggleMute}
+            className={`px-4 py-2 rounded-full font-bold shadow-lg cursor-pointer transition-all uppercase tracking-tighter text-xs flex items-center gap-1.5 border ${
+              isMuted 
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-400 hover:bg-rose-500/20 shadow-rose-500/5' 
+                : 'bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10 hover:border-white/20'
+            }`}
+            title={isMuted ? "Unmute Sounds" : "Mute Sounds"}
+            id="toggle_sounds_header_button"
+          >
+            {isMuted ? (
+              <>
+                <VolumeX className="w-3.5 h-3.5" />
+                <span>Muted</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>Audio On</span>
+              </>
+            )}
+          </button>
+
           <button
             onClick={() => {
               gameAudio.playClick();
@@ -2141,6 +2277,39 @@ export default function GameBoard() {
             </div>
           </div>
 
+          {/* Persistent Top-5 Leaderboard High Score Board */}
+          <div className="bg-white/5 backdrop-blur-md border border-yellow-500/15 rounded-[32px] p-6 flex flex-col shadow-2xl">
+            <span className="text-[10px] text-[#FFE75C] uppercase font-black tracking-widest block mb-4 flex items-center gap-1.5 leading-none">
+              <Award className="w-4 h-4 text-yellow-400 animate-pulse" /> Persistent Top Cores
+            </span>
+            <div className="space-y-2 font-mono text-xs">
+              {leaderboard.map((score, idx) => {
+                const isCurrentSessionScore = score === stats.score && stats.score > 0;
+                return (
+                  <div
+                    key={idx}
+                    className={`flex items-center justify-between px-3.5 py-2 rounded-xl border transition-all duration-300 ${
+                      idx === 0
+                        ? 'bg-gradient-to-r from-yellow-500/10 to-transparent border-yellow-500/25 text-yellow-200 shadow-md shadow-yellow-500/5'
+                        : isCurrentSessionScore
+                        ? 'bg-indigo-500/20 border-indigo-500/40 text-white animate-pulse'
+                        : 'bg-black/30 border-white/5 text-slate-400'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className={idx === 0 ? "text-yellow-400 font-extrabold" : "text-slate-500"}>
+                        {idx + 1}.
+                      </span>
+                      {idx === 0 && <span className="text-xs">🏆</span>}
+                      {isCurrentSessionScore && <span className="text-[8px] bg-indigo-500 text-white px-1 py-0.5 rounded uppercase font-bold animate-pulse leading-none">NOW</span>}
+                    </div>
+                    <span className="font-bold tracking-wider">{score.toLocaleString()}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Level selection and switcher list as 'Global Rank' replacement */}
           <div className="bg-white/5 border border-white/10 rounded-[32px] p-6 flex flex-col justify-between h-[310px]">
             <div>
@@ -2211,6 +2380,75 @@ export default function GameBoard() {
           {/* Canvas container with sleek shadows */}
           <div className="relative rounded-3xl border border-white/10 overflow-hidden shadow-[0_0_50px_rgba(79,70,229,0.15)] bg-slate-950/90 w-full max-w-[580px]">
             
+            {/* Prominent Gameplay HUD: Score & Countdown Timer */}
+            <div className="bg-slate-900/90 backdrop-blur-md border-b border-white/10 px-4 py-3 flex items-center justify-between select-none z-10 relative">
+              {/* Score Indicator */}
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-3.5 h-3.5 text-pink-400" />
+                <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold">SCORE:</span>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={stats.score}
+                    initial={{ scale: 1.25, color: '#3DE4FF' }}
+                    animate={{ scale: 1.0, color: '#FFFFFF' }}
+                    transition={{ type: "spring", stiffness: 350, damping: 15 }}
+                    className="text-lg font-mono font-black text-white leading-none tracking-wider glow-indigo"
+                  >
+                    {stats.score.toLocaleString()}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+
+              {/* Countdown Timer */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold">TIME LIMIT:</span>
+                <div className={`px-3 py-1 rounded-lg flex items-center gap-1.5 font-mono font-bold text-xs transition-colors ${
+                  timeLeft <= 15 
+                    ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse' 
+                    : 'bg-white/5 text-emerald-400 border border-white/5'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${timeLeft <= 15 ? 'bg-rose-500 animate-ping' : 'bg-emerald-500'}`} />
+                  <span>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}</span>
+                </div>
+              </div>
+
+              {/* Action Controls */}
+              <div className="flex items-center gap-2">
+                {/* Sound Toggle */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleMute();
+                  }}
+                  className={`p-1.5 rounded-lg border transition-all cursor-pointer ${
+                    isMuted 
+                      ? 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20' 
+                      : 'bg-white/5 border-white/10 text-slate-300 hover:text-white hover:bg-white/10'
+                  }`}
+                  title={isMuted ? "Unmute sounds" : "Mute sounds"}
+                  id="hud_sound_toggle_button"
+                >
+                  {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                </button>
+
+                {/* Pause Button */}
+                {gameState === 'playing' && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      gameAudio.playClick();
+                      setGameState('paused');
+                    }}
+                    className="bg-white/5 border border-white/10 hover:border-indigo-400 hover:bg-white/10 text-slate-300 hover:text-white p-1.5 rounded-lg transition-all shadow-lg cursor-pointer"
+                    title="Pause Game [Spacebar]"
+                    id="hud_pause_button"
+                  >
+                    <Pause className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
             <canvas
               ref={canvasRef}
               width={CANVAS_WIDTH}
@@ -2219,22 +2457,6 @@ export default function GameBoard() {
               onClick={handleFireBubble}
               className="block cursor-crosshair w-full aspect-[29/38]"
             />
-
-            {/* Active Gameplay Pause Button Overlay */}
-            {gameState === 'playing' && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  gameAudio.playClick();
-                  setGameState('paused');
-                }}
-                className="absolute top-3 right-3 bg-slate-950/60 backdrop-blur-md border border-white/10 hover:border-indigo-400 hover:bg-slate-900 text-white p-2 rounded-xl transition-all shadow-lg z-10 cursor-pointer"
-                title="Pause Game [Spacebar]"
-                id="active_game_pause_overlay_button"
-              >
-                <Pause className="w-4 h-4" />
-              </button>
-            )}
 
             {/* OVERLAY GAME STATES */}
             <AnimatePresence>
@@ -2247,7 +2469,7 @@ export default function GameBoard() {
                   exit={{ opacity: 0 }}
                   className="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-10"
                 >
-                  <div className="space-y-4 max-w-sm">
+                  <div className="space-y-4 max-w-sm w-full">
                     <motion.div 
                       initial={{ scale: 0.5, y: 15 }}
                       animate={{ scale: 1.0, y: 0 }}
@@ -2262,6 +2484,32 @@ export default function GameBoard() {
                       <p className="text-xs text-slate-400">Tactical calculations suspended. Spacebar to resume.</p>
                     </div>
 
+                    {/* SESSION STATS SUMMARY */}
+                    <div className="bg-white/5 p-4 rounded-xl border border-white/10 text-left space-y-2 font-mono text-xs w-full max-w-xs mx-auto">
+                      <div className="flex justify-between text-slate-400">
+                        <span>CURRENT SCORE:</span>
+                        <strong className="text-white text-sm font-bold">{stats.score.toLocaleString()}</strong>
+                      </div>
+                      <div className="flex justify-between text-slate-400">
+                        <span>SPHERES POPPED:</span>
+                        <strong className="text-pink-400 font-bold">{stats.bubblesPopped}</strong>
+                      </div>
+                      <div className="flex justify-between text-slate-400">
+                        <span>SLINGS LAUNCHED:</span>
+                        <strong className="text-indigo-400 font-bold">{stats.bubblesShot}</strong>
+                      </div>
+                      <div className="flex justify-between text-slate-400">
+                        <span>MAX COMBO CHAIN:</span>
+                        <strong className="text-amber-400 font-bold">{stats.maxCombo}x</strong>
+                      </div>
+                      <div className="flex justify-between text-slate-400">
+                        <span>TIME REMAINING:</span>
+                        <strong className={timeLeft <= 15 ? "text-rose-400 animate-pulse font-bold" : "text-emerald-400 font-bold"}>
+                          {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                        </strong>
+                      </div>
+                    </div>
+
                     <button
                       onClick={() => {
                         gameAudio.playClick();
@@ -2271,7 +2519,7 @@ export default function GameBoard() {
                       id="resume_game_overlay_button"
                     >
                       <Play className="w-4 h-4 fill-current" />
-                      <span>RESUME EMULATOR</span>
+                      <span>RESUME VECTOR EMULATOR</span>
                     </button>
                   </div>
                 </motion.div>
@@ -2348,8 +2596,14 @@ export default function GameBoard() {
                     </motion.div>
                     
                     <div className="space-y-1">
-                      <h3 className="text-3xl font-black tracking-tight text-white uppercase italic">ENERGY DEPLETED!</h3>
-                      <p className="text-xs text-slate-400">No sling remaining. System core is offline.</p>
+                      <h3 className="text-3xl font-black tracking-tight text-white uppercase italic">
+                        {timeLeft === 0 ? "TIME EXPIRED!" : "ENERGY DEPLETED!"}
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        {timeLeft === 0 
+                          ? "The quantum chronometer reached zero. Sector locked." 
+                          : "No sling remaining. System core is offline."}
+                      </p>
                     </div>
 
                     <div className="bg-white/5 p-4 rounded-xl border border-white/10 text-left space-y-2">
