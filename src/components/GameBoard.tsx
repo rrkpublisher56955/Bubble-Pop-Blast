@@ -26,59 +26,62 @@ import {
   Award,
   Database,
   Pause,
-  Play
+  Play,
+  Clock,
+  Trophy,
+  RefreshCw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-// Colors of our beautiful pastel bubble globes
+// Five distinct vibrant neon color palettes for visual depth
 const BUBBLE_COLORS: Record<string, BubbleColor> = {
   pink: {
     name: 'pink',
-    value: '#FF7597',
-    glow: 'rgba(255, 117, 151, 0.6)',
-    highlight: '#FFF0F5',
-    gradientStart: '#FFA1B8',
-    gradientEnd: '#FF4D7B',
+    value: '#FF2A85',
+    glow: 'rgba(255, 42, 133, 0.75)',
+    highlight: '#FFE6F0',
+    gradientStart: '#FF60A8',
+    gradientEnd: '#D60052',
   },
   cyan: {
     name: 'cyan',
-    value: '#3DE4FF',
-    glow: 'rgba(61, 228, 255, 0.6)',
-    highlight: '#E6FBFF',
-    gradientStart: '#7AEFFF',
-    gradientEnd: '#00BDDE',
-  },
-  lavender: {
-    name: 'lavender',
-    value: '#A396FF',
-    glow: 'rgba(163, 150, 255, 0.6)',
-    highlight: '#F3F2FF',
-    gradientStart: '#C1B8FF',
-    gradientEnd: '#7866FF',
+    value: '#00F0FF',
+    glow: 'rgba(0, 240, 255, 0.75)',
+    highlight: '#E6FCFF',
+    gradientStart: '#66F5FF',
+    gradientEnd: '#00A3CC',
   },
   yellow: {
     name: 'yellow',
-    value: '#FFE75C',
-    glow: 'rgba(255, 231, 92, 0.6)',
-    highlight: '#FFFFE0',
-    gradientStart: '#FFF194',
-    gradientEnd: '#E6C400',
+    value: '#FFDF00',
+    glow: 'rgba(255, 223, 0, 0.75)',
+    highlight: '#FFFFE5',
+    gradientStart: '#FFE954',
+    gradientEnd: '#CCA000',
   },
   mint: {
     name: 'mint',
-    value: '#3FFFA2',
-    glow: 'rgba(63, 255, 162, 0.6)',
-    highlight: '#ECFFF5',
-    gradientStart: '#82FFC1',
-    gradientEnd: '#00D66C',
+    value: '#00FF66',
+    glow: 'rgba(0, 255, 102, 0.75)',
+    highlight: '#E6FFE9',
+    gradientStart: '#66FF99',
+    gradientEnd: '#00B33C',
+  },
+  lavender: {
+    name: 'lavender',
+    value: '#B042FF',
+    glow: 'rgba(176, 66, 255, 0.75)',
+    highlight: '#F6EBFF',
+    gradientStart: '#C870FF',
+    gradientEnd: '#7A00CC',
   },
   orange: {
     name: 'orange',
-    value: '#FFA65C',
-    glow: 'rgba(255, 166, 92, 0.6)',
-    highlight: '#FFF5EC',
-    gradientStart: '#FFC799',
-    gradientEnd: '#E0751F',
+    value: '#FF7700',
+    glow: 'rgba(255, 119, 0, 0.75)',
+    highlight: '#FFF2E6',
+    gradientStart: '#FFA04D',
+    gradientEnd: '#CC5C00',
   }
 };
 
@@ -375,6 +378,32 @@ export default function GameBoard() {
 
   // High score persistent state loaded from localStorage
   const [localBest, setLocalBest] = useState<number>(0);
+
+  // Best clear time (fastest time in seconds to clear all bubbles) loaded from localStorage
+  const [bestClearTime, setBestClearTime] = useState<number | null>(() => {
+    try {
+      const saved = localStorage.getItem('bubble_shooter_best_clear_time');
+      return saved ? parseInt(saved, 10) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  // Track & update best clear time when victory is achieved
+  const recordClearTime = (remainingTimeSec: number) => {
+    const timeTaken = Math.max(1, 90 - remainingTimeSec);
+    setBestClearTime((prev) => {
+      if (prev === null || timeTaken < prev) {
+        try {
+          localStorage.setItem('bubble_shooter_best_clear_time', timeTaken.toString());
+        } catch (err) {
+          console.warn('Unable to write best clear time:', err);
+        }
+        return timeTaken;
+      }
+      return prev;
+    });
+  };
 
   // Leaderboard persistent state
   const [leaderboard, setLeaderboard] = useState<number[]>([]);
@@ -877,7 +906,7 @@ export default function GameBoard() {
     }
   };
 
-  // Core pop algorithm
+  // Core pop algorithm with canvas particle animation system triggering splash effects
   const popBubble = (row: number, col: number, isSplashSource: boolean = false, comboMultiplier: number = 1) => {
     const grid = stateRef.current.bubbleGrid;
     const bubble = grid[row][col];
@@ -886,17 +915,36 @@ export default function GameBoard() {
     // Remove from grid
     grid[row][col] = null;
 
+    const pointsAwarded = Math.round((isSplashSource ? 150 : 100) * comboMultiplier);
+
     setStats((prev) => ({
       ...prev,
       bubblesPopped: prev.bubblesPopped + 1,
-      score: prev.score + Math.round((isSplashSource ? 150 : 100) * comboMultiplier)
+      score: prev.score + pointsAwarded
     }));
 
     gameAudio.playPop(1.0 + (col % 6) * 0.08);
 
-    // Spawn visuals
-    const colValue = BUBBLE_COLORS[bubble.colorName]?.value || '#FFFFFF';
-    spawnExplosionParticles(bubble.x, bubble.y, colValue, 15);
+    // Color palette resolution for splash particle effects
+    const colValue = BUBBLE_COLORS[bubble.colorName]?.value || '#FF2A85';
+
+    // 1. Burst colorful particle splash explosion system
+    spawnExplosionParticles(bubble.x, bubble.y, colValue, 18);
+    spawnExplosionParticles(bubble.x, bubble.y, '#FFFFFF', 6);
+
+    // 2. Add expanding canvas splash shockwave ring effect
+    stateRef.current.splashEffects.push({
+      id: `splash-${Date.now()}-${Math.random()}`,
+      x: bubble.x,
+      y: bubble.y,
+      radius: 4,
+      maxRadius: 38,
+      color: colValue,
+      progress: 0
+    });
+
+    // 3. Trigger floating score indicator
+    addFloatingScore(bubble.x, bubble.y, `+${pointsAwarded}`, colValue);
   };
 
   // Hexagonal grid neighborhood finder
@@ -1624,6 +1672,7 @@ export default function GameBoard() {
       if (bubbleCountLeft === 0 && gameState === 'playing' && state.fallingBubbles.length === 0) {
         setGameState('victory');
         gameAudio.playChime(6);
+        recordClearTime(timeLeft);
       } else if (stats.remainingAmmo === 0 && !state.activeBubble && state.fallingBubbles.length === 0 && gameState === 'playing') {
         // Evaluate if any further cascades exist; if none, trigger game over!
         setTimeout(() => {
@@ -2189,10 +2238,12 @@ export default function GameBoard() {
               gameAudio.playClick();
               initLevel(currentLevelIdx);
             }}
-            className="bg-indigo-600 hover:bg-slate-100 hover:text-slate-950 text-white px-6 py-2 rounded-full font-bold shadow-lg shadow-indigo-500/30 cursor-pointer transition-all uppercase tracking-tighter text-xs"
-            id="reset_game_action"
+            className="bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white px-5 py-2 rounded-full font-bold shadow-lg shadow-indigo-500/30 cursor-pointer transition-all uppercase tracking-tighter text-xs flex items-center gap-2 border border-indigo-400/30 hover:scale-105 active:scale-95"
+            id="restart_game_action"
+            title="Restart Game and reset board & score"
           >
-            Reset Zone
+            <RotateCcw className="w-4 h-4 stroke-[2.5]" />
+            <span>Restart Game</span>
           </button>
         </div>
       </header>
@@ -2812,8 +2863,18 @@ export default function GameBoard() {
           </span>
         </div>
 
-        {/* Footer Mute/Unmute Control */}
+        {/* Footer Best Clear Time & Sound Controls */}
         <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/25 px-4 py-1.5 rounded-full text-[10px] font-mono text-slate-300 font-bold shadow-md shadow-emerald-500/5">
+            <Clock className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+            <span className="text-slate-400 uppercase tracking-wider">Best Clear Time:</span>
+            <span className="text-emerald-300 font-extrabold tracking-wider">
+              {bestClearTime !== null 
+                ? `${Math.floor(bestClearTime / 60)}:${(bestClearTime % 60).toString().padStart(2, '0')}` 
+                : '--:--'}
+            </span>
+          </div>
+
           <button
             onClick={handleToggleMute}
             className={`px-4 py-1.5 rounded-full border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 transition-all cursor-pointer ${
@@ -2827,8 +2888,8 @@ export default function GameBoard() {
             <span>{isMuted ? 'Muted' : 'Sound Active'}</span>
           </button>
 
-          <div className="text-[10px] font-mono text-slate-500 uppercase tracking-tighter">
-            Engine v4.2 // physics_mode: rubber_bouncy_elastic // live stream
+          <div className="text-[10px] font-mono text-slate-500 uppercase tracking-tighter hidden xl:block">
+            Engine v4.2 // physics_mode: rubber_bouncy_elastic
           </div>
         </div>
       </footer>
