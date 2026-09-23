@@ -19,19 +19,15 @@ import {
   RotateCcw, 
   Flame, 
   Sparkles, 
-  Target, 
-  ArrowRight,
-  TrendingUp,
-  Award,
-  Pause,
-  Play,
-  Clock,
-  Trophy,
-  Gift,
-  Tv,
-  Layers,
-  HelpCircle,
-  X
+  ArrowRight, 
+  Award, 
+  Pause, 
+  Play, 
+  Clock, 
+  Trophy, 
+  Gift, 
+  Layers, 
+  X 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -89,6 +85,16 @@ const BUBBLE_COLORS: Record<string, BubbleColor> = {
 
 const BUBBLE_COLOR_KEYS = Object.keys(BUBBLE_COLORS);
 
+const CANVAS_WIDTH = 580;
+const CANVAS_HEIGHT = 760;
+const BUBBLE_RADIUS = 18;
+const BUBBLE_DIAMETER = BUBBLE_RADIUS * 2; // 36px
+const HEX_GRID_ROWS = 10;
+const HEX_GRID_COLS = 15; // Row 0 has 15, Row 1 has 14
+const GRID_MARGIN_X = (CANVAS_WIDTH - HEX_GRID_COLS * BUBBLE_DIAMETER) / 2; // 20px
+const CEILING_Y = 56;
+const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3); // ~31.18px
+
 interface LevelConfig {
   name: string;
   description: string;
@@ -99,29 +105,22 @@ interface LevelConfig {
   initialBubbles: { gridX: number; gridY: number; colorName: string }[];
 }
 
-const CANVAS_WIDTH = 580;
-const CANVAS_HEIGHT = 760;
-const BUBBLE_RADIUS = 18;
-const BUBBLE_DIAMETER = BUBBLE_RADIUS * 2;
-const HEX_GRID_ROWS = 10;
-const HEX_GRID_COLS = 15;
-
 const PRESET_LEVELS: LevelConfig[] = [
   {
     name: "Bouncy Beginnings",
     description: "Learn the ropes! Bouncers and light peg grids. A warm welcome.",
     maxAmmo: 18,
-    gravityY: 0.12,
+    gravityY: 0.10,
     bounceElasticity: 0.88,
     pegs: [
-      { x: 150, y: 350, type: 'normal' },
-      { x: 290, y: 380, type: 'bouncy' },
-      { x: 430, y: 350, type: 'normal' },
-      { x: 100, y: 470, type: 'normal' },
-      { x: 200, y: 490, type: 'normal' },
-      { x: 380, y: 490, type: 'normal' },
-      { x: 480, y: 470, type: 'normal' },
-      { x: 290, y: 550, type: 'bouncy' },
+      { x: 150, y: 390, type: 'normal' },
+      { x: 290, y: 410, type: 'bouncy' },
+      { x: 430, y: 390, type: 'normal' },
+      { x: 120, y: 490, type: 'normal' },
+      { x: 220, y: 510, type: 'normal' },
+      { x: 360, y: 510, type: 'normal' },
+      { x: 460, y: 490, type: 'normal' },
+      { x: 290, y: 570, type: 'bouncy' },
     ],
     initialBubbles: [
       ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[i % 4] })),
@@ -143,22 +142,22 @@ const PRESET_LEVELS: LevelConfig[] = [
   {
     name: "Peg Forest Pinball",
     description: "Tight lanes of high-bounce pegs guarding same-color dense bubble pockets.",
-    maxAmmo: 14,
-    gravityY: 0.15,
+    maxAmmo: 15,
+    gravityY: 0.12,
     bounceElasticity: 0.92,
     pegs: [
-      { x: 80, y: 320, type: 'bouncy' },
-      { x: 180, y: 320, type: 'normal' },
-      { x: 290, y: 300, type: 'bomb' },
-      { x: 400, y: 320, type: 'normal' },
-      { x: 500, y: 320, type: 'bouncy' },
-      { x: 130, y: 440, type: 'normal' },
-      { x: 230, y: 420, type: 'score-multiplier' },
-      { x: 350, y: 420, type: 'score-multiplier' },
-      { x: 450, y: 440, type: 'normal' },
-      { x: 200, y: 530, type: 'bouncy' },
-      { x: 290, y: 550, type: 'bouncy' },
-      { x: 380, y: 530, type: 'bouncy' },
+      { x: 90, y: 360, type: 'bouncy' },
+      { x: 190, y: 360, type: 'normal' },
+      { x: 290, y: 340, type: 'bomb' },
+      { x: 390, y: 360, type: 'normal' },
+      { x: 490, y: 360, type: 'bouncy' },
+      { x: 140, y: 460, type: 'normal' },
+      { x: 240, y: 440, type: 'score-multiplier' },
+      { x: 340, y: 440, type: 'score-multiplier' },
+      { x: 440, y: 460, type: 'normal' },
+      { x: 210, y: 540, type: 'bouncy' },
+      { x: 290, y: 560, type: 'bouncy' },
+      { x: 370, y: 540, type: 'bouncy' },
     ],
     initialBubbles: [
       ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[Math.floor(i / 3) % BUBBLE_COLOR_KEYS.length] })),
@@ -176,16 +175,16 @@ const PRESET_LEVELS: LevelConfig[] = [
   {
     name: "The Core Cascade",
     description: "A colossal ring of bubbles surrounds a static bomb. Precise aiming required!",
-    maxAmmo: 12,
-    gravityY: 0.16,
+    maxAmmo: 13,
+    gravityY: 0.14,
     bounceElasticity: 0.94,
     pegs: [
-      { x: 100, y: 390, type: 'score-multiplier' },
-      { x: 480, y: 390, type: 'score-multiplier' },
-      { x: 140, y: 480, type: 'normal' },
-      { x: 440, y: 480, type: 'normal' },
-      { x: 290, y: 450, type: 'bouncy' },
-      { x: 290, y: 540, type: 'bomb' },
+      { x: 100, y: 400, type: 'score-multiplier' },
+      { x: 480, y: 400, type: 'score-multiplier' },
+      { x: 150, y: 490, type: 'normal' },
+      { x: 430, y: 490, type: 'normal' },
+      { x: 290, y: 460, type: 'bouncy' },
+      { x: 290, y: 550, type: 'bomb' },
     ],
     initialBubbles: [
       ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: 'pink' })),
@@ -210,19 +209,19 @@ const PRESET_LEVELS: LevelConfig[] = [
     name: "Orbiting Pinball",
     description: "Bumper pegs push bubbles left and right. Unleash double cushion trick-shots!",
     maxAmmo: 14,
-    gravityY: 0.14,
+    gravityY: 0.12,
     bounceElasticity: 0.90,
     pegs: [
-      { x: 90, y: 300, type: 'bouncy' },
-      { x: 160, y: 400, type: 'normal' },
-      { x: 230, y: 300, type: 'bouncy' },
-      { x: 350, y: 300, type: 'bouncy' },
-      { x: 420, y: 400, type: 'normal' },
-      { x: 490, y: 300, type: 'bouncy' },
-      { x: 290, y: 430, type: 'score-multiplier' },
-      { x: 200, y: 510, type: 'normal' },
-      { x: 380, y: 510, type: 'normal' },
-      { x: 290, y: 580, type: 'normal' }
+      { x: 90, y: 320, type: 'bouncy' },
+      { x: 160, y: 410, type: 'normal' },
+      { x: 230, y: 320, type: 'bouncy' },
+      { x: 350, y: 320, type: 'bouncy' },
+      { x: 420, y: 410, type: 'normal' },
+      { x: 490, y: 320, type: 'bouncy' },
+      { x: 290, y: 450, type: 'score-multiplier' },
+      { x: 200, y: 530, type: 'normal' },
+      { x: 380, y: 530, type: 'normal' },
+      { x: 290, y: 590, type: 'normal' }
     ],
     initialBubbles: [
       ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[i % 3] })),
@@ -243,23 +242,23 @@ const PRESET_LEVELS: LevelConfig[] = [
   {
     name: "Infinity Splash",
     description: "Extremely dense peg rows and multiple explosive bombs. Ultimate bouncy havoc!",
-    maxAmmo: 11,
-    gravityY: 0.15,
+    maxAmmo: 12,
+    gravityY: 0.14,
     bounceElasticity: 0.95,
     pegs: [
-      { x: 100, y: 320, type: 'bomb' },
-      { x: 180, y: 360, type: 'score-multiplier' },
-      { x: 290, y: 340, type: 'normal' },
-      { x: 400, y: 360, type: 'score-multiplier' },
-      { x: 480, y: 320, type: 'bomb' },
-      { x: 140, y: 460, type: 'bouncy' },
-      { x: 290, y: 440, type: 'bomb' },
-      { x: 440, y: 460, type: 'bouncy' },
-      { x: 60, y: 550, type: 'normal' },
-      { x: 200, y: 550, type: 'normal' },
-      { x: 290, y: 560, type: 'score-multiplier' },
-      { x: 380, y: 550, type: 'normal' },
-      { x: 520, y: 550, type: 'normal' },
+      { x: 100, y: 340, type: 'bomb' },
+      { x: 180, y: 380, type: 'score-multiplier' },
+      { x: 290, y: 360, type: 'normal' },
+      { x: 400, y: 380, type: 'score-multiplier' },
+      { x: 480, y: 340, type: 'bomb' },
+      { x: 140, y: 470, type: 'bouncy' },
+      { x: 290, y: 450, type: 'bomb' },
+      { x: 440, y: 470, type: 'bouncy' },
+      { x: 70, y: 560, type: 'normal' },
+      { x: 200, y: 560, type: 'normal' },
+      { x: 290, y: 570, type: 'score-multiplier' },
+      { x: 380, y: 560, type: 'normal' },
+      { x: 510, y: 560, type: 'normal' },
     ],
     initialBubbles: [
       ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[Math.floor(Math.random() * 6)] })),
@@ -281,7 +280,6 @@ interface DifficultySetting {
   colors: string[];
   speedMultiplier: number;
   spawnTimerMax: number;
-  badgeBg: string;
 }
 
 const DIFFICULTY_SETTINGS: Record<'easy' | 'medium' | 'hard' | 'nightmare', DifficultySetting> = {
@@ -289,9 +287,8 @@ const DIFFICULTY_SETTINGS: Record<'easy' | 'medium' | 'hard' | 'nightmare', Diff
     id: 'easy',
     name: 'Relaxed',
     colors: ['pink', 'cyan', 'lavender', 'yellow'],
-    speedMultiplier: 0.85,
+    speedMultiplier: 0.90,
     spawnTimerMax: 0,
-    badgeBg: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
   },
   medium: {
     id: 'medium',
@@ -299,84 +296,98 @@ const DIFFICULTY_SETTINGS: Record<'easy' | 'medium' | 'hard' | 'nightmare', Diff
     colors: ['pink', 'cyan', 'lavender', 'yellow', 'mint'],
     speedMultiplier: 1.0,
     spawnTimerMax: 1800,
-    badgeBg: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30'
   },
   hard: {
     id: 'hard',
     name: 'Intense',
     colors: ['pink', 'cyan', 'lavender', 'yellow', 'mint', 'orange'],
-    speedMultiplier: 1.25,
+    speedMultiplier: 1.20,
     spawnTimerMax: 1100,
-    badgeBg: 'bg-orange-500/15 text-orange-400 border-orange-500/30'
   },
   nightmare: {
     id: 'nightmare',
     name: 'Chaos',
     colors: ['pink', 'cyan', 'lavender', 'yellow', 'mint', 'orange'],
-    speedMultiplier: 1.55,
+    speedMultiplier: 1.45,
     spawnTimerMax: 650,
-    badgeBg: 'bg-rose-500/15 text-rose-400 border-rose-500/30'
   },
+};
+
+// Accurate Hex Grid Coordinate Conversion
+const getGridPixelCoords = (row: number, col: number): Vector2D => {
+  const isOdd = row % 2 !== 0;
+  const startX = isOdd 
+    ? GRID_MARGIN_X + BUBBLE_DIAMETER // shifted by 1 full radius relative to even row
+    : GRID_MARGIN_X + BUBBLE_RADIUS;
+  return {
+    x: startX + col * BUBBLE_DIAMETER,
+    y: CEILING_Y + row * ROW_HEIGHT
+  };
 };
 
 export default function GameBoard() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const hasFirstFrameRef = useRef(false);
 
-  // Sound mute state
+  // High-performance refs for animation loop
+  const shooterAngleRef = useRef<number>(-Math.PI / 2);
+  const currentBubbleColorRef = useRef<string>('pink');
+  const nextBubbleColorRef = useRef<string>('cyan');
+  const gameStateRef = useRef<'start' | 'playing' | 'game_over' | 'victory' | 'paused'>('start');
+  const difficultyRef = useRef<'easy' | 'medium' | 'hard' | 'nightmare'>('medium');
+  const currentLevelIdxRef = useRef<number>(0);
+  const isPointerDownRef = useRef(false);
+
+  // React state for HUD rendering
+  const [gameState, setGameState] = useState<'start' | 'playing' | 'game_over' | 'victory' | 'paused'>('start');
+  const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
+  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'nightmare'>('medium');
+  const [timeLeft, setTimeLeft] = useState<number>(90);
+  const [comboCount, setComboCount] = useState(0);
+  const [currentBubbleColor, setCurrentBubbleColor] = useState('pink');
+  const [nextBubbleColor, setNextBubbleColor] = useState('cyan');
+  const [localBest, setLocalBest] = useState<number>(0);
+  const [showLevelSelect, setShowLevelSelect] = useState(false);
+  const [adLoading, setAdLoading] = useState(false);
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('bubble_shooter_sound_muted');
-      return saved === 'true';
+      return localStorage.getItem('bubble_shooter_sound_muted') === 'true';
     } catch {
       return false;
     }
   });
 
-  // Countdown timer limit
-  const [timeLeft, setTimeLeft] = useState<number>(90);
-
-  // Active level indexing
-  const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
-  const activeLevelConfig = PRESET_LEVELS[currentLevelIdx];
-
-  // Difficulty mode
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'nightmare'>('medium');
-  const [spawnPercent, setSpawnPercent] = useState(0);
-
-  // Consecutive rapid cluster pop combo count
-  const [comboCount, setComboCount] = useState(0);
-
-  // Persistent stats
-  const [localBest, setLocalBest] = useState<number>(0);
-  const [leaderboard, setLeaderboard] = useState<number[]>([15000, 10000, 7500, 5000, 2500]);
-  const [bestClearTime, setBestClearTime] = useState<number | null>(null);
-
-  // Level selector modal state
-  const [showLevelSelect, setShowLevelSelect] = useState(false);
-
-  // Game Stats & Score
   const [stats, setStats] = useState<GameStats>({
     score: 0,
     bubblesShot: 0,
     maxCombo: 0,
     bubblesPopped: 0,
     level: 1,
-    remainingAmmo: activeLevelConfig.maxAmmo
+    remainingAmmo: PRESET_LEVELS[0].maxAmmo
   });
 
-  // Current shooter state
-  const [shooterAngle, setShooterAngle] = useState(-Math.PI / 2);
-  const [currentBubbleColor, setCurrentBubbleColor] = useState('pink');
-  const [nextBubbleColor, setNextBubbleColor] = useState('cyan');
-  
-  // Game Play States: starts on menu / title screen
-  const [gameState, setGameState] = useState<'start' | 'playing' | 'game_over' | 'victory' | 'paused'>('start');
+  // Keep refs in sync with state
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
 
-  // Ad reward state indicator
-  const [adLoading, setAdLoading] = useState(false);
+  useEffect(() => {
+    difficultyRef.current = difficulty;
+  }, [difficulty]);
 
-  // Physics simulation data structures held via ref
+  useEffect(() => {
+    currentLevelIdxRef.current = currentLevelIdx;
+  }, [currentLevelIdx]);
+
+  useEffect(() => {
+    currentBubbleColorRef.current = currentBubbleColor;
+  }, [currentBubbleColor]);
+
+  useEffect(() => {
+    nextBubbleColorRef.current = nextBubbleColor;
+  }, [nextBubbleColor]);
+
+  // Simulation state ref
   const stateRef = useRef<{
     pegs: Peg[];
     bubbleGrid: (BubbleNode | null)[][];
@@ -385,14 +396,9 @@ export default function GameBoard() {
     particles: Particle[];
     splashEffects: SplashEffect[];
     scoreBuckets: ScoreBucket[];
-    lastBucketTriggered: string | null;
     floatingScores: { id: string; x: number; y: number; text: string; age: number; color: string }[];
-    mousePos: Vector2D;
-    comboCount: number;
     gameTick: number;
-    bounceCount: number;
     spawnTimer: number;
-    mouseRipples?: { x: number; y: number; radius: number; maxRadius: number; alpha: number; speed: number }[];
   }>({
     pegs: [],
     bubbleGrid: [],
@@ -401,20 +407,15 @@ export default function GameBoard() {
     particles: [],
     splashEffects: [],
     scoreBuckets: [],
-    lastBucketTriggered: null,
     floatingScores: [],
-    mousePos: { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 },
-    comboCount: 0,
     gameTick: 0,
-    bounceCount: 0,
-    spawnTimer: 0,
-    mouseRipples: []
+    spawnTimer: 0
   });
 
-  // Allowed colors
-  const getAllowedColors = useCallback((currentDiff = difficulty, currentScore = stats.score) => {
-    const baseColors = [...DIFFICULTY_SETTINGS[currentDiff].colors];
-    const scoreLevel = Math.floor(currentScore / 500) + 1;
+  // Allowed colors calculation
+  const getAllowedColors = useCallback((currDiff = difficultyRef.current, score = 0) => {
+    const baseColors = [...DIFFICULTY_SETTINGS[currDiff].colors];
+    const scoreLevel = Math.floor(score / 500) + 1;
     const allAvailable = ['pink', 'cyan', 'lavender', 'yellow', 'mint', 'orange'];
     const desiredPoolSize = Math.min(allAvailable.length, baseColors.length + (scoreLevel - 1));
     const pool = [...baseColors];
@@ -423,107 +424,31 @@ export default function GameBoard() {
       if (!pool.includes(color)) pool.push(color);
     }
     return pool;
-  }, [difficulty, stats.score]);
+  }, []);
 
-  // Save game state
+  // Save game data
   const saveGameData = useCallback((scoreToSave?: number) => {
     const payload = {
       localBest: Math.max(localBest, scoreToSave || stats.score),
-      leaderboard,
-      bestClearTime,
       isMuted,
       lastPlayed: Date.now()
     };
     PlatformManager.saveData(payload);
-  }, [localBest, stats.score, leaderboard, bestClearTime, isMuted]);
+  }, [localBest, stats.score, isMuted]);
 
-  // Save score to leaderboard
-  const saveScoreToLeaderboard = useCallback((scoreToSave: number) => {
-    if (scoreToSave <= 0) return;
-    setLeaderboard(prev => {
-      const updated = [...prev, scoreToSave].sort((a, b) => b - a).slice(0, 5);
-      try {
-        localStorage.setItem('bubble_shooter_leaderboard', JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
-      return updated;
-    });
-    saveGameData(scoreToSave);
-  }, [saveGameData]);
-
-  // Record clear time
-  const recordClearTime = useCallback((remainingSec: number) => {
-    const timeTaken = Math.max(1, 90 - remainingSec);
-    setBestClearTime(prev => {
-      if (prev === null || timeTaken < prev) {
-        try {
-          localStorage.setItem('bubble_shooter_best_clear_time', timeTaken.toString());
-        } catch {
-          // Ignore
-        }
-        return timeTaken;
-      }
-      return prev;
-    });
-  }, []);
-
-  // PlatformManager initialization and event subscriptions
-  useEffect(() => {
-    PlatformManager.init().then(async () => {
-      try {
-        const saved = await PlatformManager.loadData();
-        if (saved && typeof saved === 'object') {
-          if (saved.localBest) setLocalBest(saved.localBest);
-          if (Array.isArray(saved.leaderboard)) setLeaderboard(saved.leaderboard);
-          if (saved.bestClearTime) setBestClearTime(saved.bestClearTime);
-          if (typeof saved.isMuted === 'boolean') {
-            setIsMuted(saved.isMuted);
-            gameAudio.setMute(saved.isMuted);
-          }
-        }
-      } catch (e) {
-        console.warn('[PlatformManager] loadData warning:', e);
-      }
-    });
-
-    PlatformManager.onPause(() => {
-      setGameState(curr => (curr === 'playing' ? 'paused' : curr));
-      saveGameData();
-    });
-
-    PlatformManager.onResume(() => {
-      console.log('[PlatformManager] onResume');
-    });
-
-    PlatformManager.onAudioEnabledChange((enabled) => {
-      setIsMuted(!enabled);
-      gameAudio.setMute(!enabled);
-    });
-  }, [saveGameData]);
-
-  // Audio mute toggle
-  const handleToggleMute = () => {
-    const nextMute = !isMuted;
-    setIsMuted(nextMute);
-    gameAudio.setMute(nextMute);
-    try {
-      localStorage.setItem('bubble_shooter_sound_muted', nextMute ? 'true' : 'false');
-    } catch {
-      // Ignore
-    }
-    gameAudio.playClick();
-  };
-
-  // Level initialization
-  const initLevel = useCallback((levelIndex: number, selectedDiff = difficulty) => {
+  // Initialize level
+  const initLevel = useCallback((levelIndex: number, selectedDiff = difficultyRef.current) => {
     const config = PRESET_LEVELS[levelIndex];
     const allowed = getAllowedColors(selectedDiff, 0);
     const r1 = allowed[Math.floor(Math.random() * allowed.length)];
     const r2 = allowed[Math.floor(Math.random() * allowed.length)];
+
+    currentBubbleColorRef.current = r1;
+    nextBubbleColorRef.current = r2;
     setCurrentBubbleColor(r1);
     setNextBubbleColor(r2);
     setComboCount(0);
+    setTimeLeft(90);
 
     setStats({
       score: 0,
@@ -533,10 +458,8 @@ export default function GameBoard() {
       level: levelIndex + 1,
       remainingAmmo: config.maxAmmo
     });
-    setSpawnPercent(0);
-    setTimeLeft(90);
 
-    // Build PEGS
+    // Build Pegs
     const pegs: Peg[] = config.pegs.map((p, index) => ({
       id: `peg-${index}-${Date.now()}`,
       x: p.x,
@@ -550,31 +473,21 @@ export default function GameBoard() {
       scoreValue: p.type === 'score-multiplier' ? 250 : p.type === 'bouncy' ? 150 : 100
     }));
 
-    // Build Hex Grid
+    // Build Grid
     const grid: (BubbleNode | null)[][] = Array.from({ length: HEX_GRID_ROWS }, () => 
       Array.from({ length: HEX_GRID_COLS }, () => null)
     );
 
-    const getCoords = (row: number, col: number): Vector2D => {
-      const isOdd = row % 2 !== 0;
-      const horizontalSpacing = BUBBLE_DIAMETER;
-      const verticalSpacing = BUBBLE_RADIUS * Math.sqrt(3);
-      const startX = isOdd ? BUBBLE_RADIUS + 10 : 10 + BUBBLE_RADIUS;
-      return {
-        x: startX + col * (horizontalSpacing + 1.2),
-        y: 45 + row * (verticalSpacing + 0.5)
-      };
-    };
-
     config.initialBubbles.forEach((b) => {
       const row = b.gridY;
       const col = b.gridX;
-      if (row < HEX_GRID_ROWS && col < HEX_GRID_COLS) {
+      const maxColsInRow = row % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+      if (row < HEX_GRID_ROWS && col < maxColsInRow) {
         let activeColor = b.colorName;
         if (!allowed.includes(activeColor)) {
           activeColor = allowed[(row + col) % allowed.length];
         }
-        const coords = getCoords(row, col);
+        const coords = getGridPixelCoords(row, col);
         grid[row][col] = {
           id: `bubble-${row}-${col}-${Date.now()}`,
           gridX: col,
@@ -618,32 +531,78 @@ export default function GameBoard() {
       particles: [],
       splashEffects: [],
       scoreBuckets: buckets,
-      lastBucketTriggered: null,
       floatingScores: [],
-      mousePos: { x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 },
-      comboCount: 0,
       gameTick: 0,
-      bounceCount: 0,
-      spawnTimer: 0,
-      mouseRipples: []
+      spawnTimer: 0
     };
-  }, [difficulty, getAllowedColors]);
+  }, [getAllowedColors]);
+
+  // Audio mute toggle
+  const handleToggleMute = useCallback(() => {
+    setIsMuted(prev => {
+      const next = !prev;
+      gameAudio.setMute(next);
+      try {
+        localStorage.setItem('bubble_shooter_sound_muted', next ? 'true' : 'false');
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+    gameAudio.playClick();
+  }, []);
+
+  // PlatformManager initialization and event subscriptions
+  useEffect(() => {
+    PlatformManager.init().then(async () => {
+      try {
+        const saved = await PlatformManager.loadData();
+        if (saved && typeof saved === 'object') {
+          if (saved.localBest) setLocalBest(saved.localBest);
+          if (typeof saved.isMuted === 'boolean') {
+            setIsMuted(saved.isMuted);
+            gameAudio.setMute(saved.isMuted);
+          }
+        }
+      } catch (e) {
+        console.warn('[PlatformManager] loadData warning:', e);
+      }
+    });
+
+    PlatformManager.onPause(() => {
+      if (gameStateRef.current === 'playing') {
+        setGameState('paused');
+        saveGameData();
+      }
+    });
+
+    PlatformManager.onResume(() => {
+      console.log('[PlatformManager] onResume');
+    });
+
+    PlatformManager.onAudioEnabledChange((enabled) => {
+      setIsMuted(!enabled);
+      gameAudio.setMute(!enabled);
+    });
+  }, [saveGameData]);
 
   // Start game handler: triggers YouTube gameReady and starts action
   const handleStartGame = () => {
     gameAudio.playClick();
     PlatformManager.gameReady();
-    initLevel(currentLevelIdx, difficulty);
+    initLevel(currentLevelIdxRef.current, difficultyRef.current);
     setGameState('playing');
   };
 
   // Swap queued bubbles
   const handleSwapBubbles = () => {
-    if (gameState !== 'playing' || stateRef.current.activeBubble) return;
+    if (gameStateRef.current !== 'playing' || stateRef.current.activeBubble) return;
     gameAudio.playClick();
-    const temp = currentBubbleColor;
-    setCurrentBubbleColor(nextBubbleColor);
-    setNextBubbleColor(temp);
+    const temp = currentBubbleColorRef.current;
+    currentBubbleColorRef.current = nextBubbleColorRef.current;
+    nextBubbleColorRef.current = temp;
+    setCurrentBubbleColor(currentBubbleColorRef.current);
+    setNextBubbleColor(nextBubbleColorRef.current);
   };
 
   // Rewarded Ad handler (+5 extra balls)
@@ -658,7 +617,7 @@ export default function GameBoard() {
           ...prev,
           remainingAmmo: prev.remainingAmmo + 5
         }));
-        if (gameState === 'game_over') {
+        if (gameStateRef.current === 'game_over') {
           setGameState('playing');
         }
         gameAudio.playChime(5);
@@ -672,33 +631,36 @@ export default function GameBoard() {
   const handleNextLevel = async () => {
     gameAudio.playClick();
     await PlatformManager.showInterstitialAd();
-    if (currentLevelIdx < PRESET_LEVELS.length - 1) {
-      setCurrentLevelIdx(prev => prev + 1);
-      initLevel(currentLevelIdx + 1);
-    } else {
-      setCurrentLevelIdx(0);
-      initLevel(0);
-    }
+    const nextIdx = currentLevelIdxRef.current < PRESET_LEVELS.length - 1 ? currentLevelIdxRef.current + 1 : 0;
+    setCurrentLevelIdx(nextIdx);
+    initLevel(nextIdx);
     setGameState('playing');
   };
 
   // Retry level
   const handleRetryLevel = () => {
     gameAudio.playClick();
-    initLevel(currentLevelIdx);
+    initLevel(currentLevelIdxRef.current);
     setGameState('playing');
   };
 
-  // Coordinate resolution helper
-  const getGridPixelCoords = (row: number, col: number): Vector2D => {
+  // Hex neighbors
+  const getNeighbors = (row: number, col: number): { r: number; c: number }[] => {
+    const neighbors: { r: number; c: number }[] = [];
     const isOdd = row % 2 !== 0;
-    const horizontalSpacing = BUBBLE_DIAMETER;
-    const verticalSpacing = BUBBLE_RADIUS * Math.sqrt(3);
-    const startX = isOdd ? BUBBLE_RADIUS + 10 : 10 + BUBBLE_RADIUS;
-    return {
-      x: startX + col * (horizontalSpacing + 1.2),
-      y: 45 + row * (verticalSpacing + 0.5)
-    };
+    const offsets = isOdd 
+      ? [{ r: -1, c: 0 }, { r: -1, c: 1 }, { r: 0, c: -1 }, { r: 0, c: 1 }, { r: 1, c: 0 }, { r: 1, c: 1 }]
+      : [{ r: -1, c: -1 }, { r: -1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }, { r: 1, c: -1 }, { r: 1, c: 0 }];
+
+    offsets.forEach((o) => {
+      const nr = row + o.r;
+      const nc = col + o.c;
+      const maxCols = nr % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+      if (nr >= 0 && nr < HEX_GRID_ROWS && nc >= 0 && nc < maxCols) {
+        neighbors.push({ r: nr, c: nc });
+      }
+    });
+    return neighbors;
   };
 
   // Pop a bubble
@@ -718,8 +680,8 @@ export default function GameBoard() {
     gameAudio.playPop(1.0 + (col % 6) * 0.08);
     const colValue = BUBBLE_COLORS[bubble.colorName]?.value || '#FF2A85';
 
-    spawnExplosionParticles(bubble.x, bubble.y, colValue, 16);
-    spawnExplosionParticles(bubble.x, bubble.y, '#FFFFFF', 5);
+    spawnExplosionParticles(bubble.x, bubble.y, colValue, 14);
+    spawnExplosionParticles(bubble.x, bubble.y, '#FFFFFF', 4);
 
     stateRef.current.splashEffects.push({
       id: `splash-${Date.now()}-${Math.random()}`,
@@ -732,24 +694,6 @@ export default function GameBoard() {
     });
 
     addFloatingScore(bubble.x, bubble.y, `+${points}`, colValue);
-  };
-
-  // Hex neighbors
-  const getNeighbors = (row: number, col: number): { r: number; c: number }[] => {
-    const neighbors: { r: number; c: number }[] = [];
-    const isOdd = row % 2 !== 0;
-    const offsets = isOdd 
-      ? [{ r: -1, c: 0 }, { r: -1, c: 1 }, { r: 0, c: -1 }, { r: 0, c: 1 }, { r: 1, c: 0 }, { r: 1, c: 1 }]
-      : [{ r: -1, c: -1 }, { r: -1, c: 0 }, { r: 0, c: -1 }, { r: 0, c: 1 }, { r: 1, c: -1 }, { r: 1, c: 0 }];
-
-    offsets.forEach((o) => {
-      const nr = row + o.r;
-      const nc = col + o.c;
-      if (nr >= 0 && nr < HEX_GRID_ROWS && nc >= 0 && nc < HEX_GRID_COLS) {
-        neighbors.push({ r: nr, c: nc });
-      }
-    });
-    return neighbors;
   };
 
   // BFS match cluster
@@ -802,15 +746,16 @@ export default function GameBoard() {
 
     let dropCount = 0;
     for (let r = 0; r < HEX_GRID_ROWS; r++) {
-      for (let c = 0; c < HEX_GRID_COLS; c++) {
+      const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+      for (let c = 0; c < maxCols; c++) {
         const bubble = grid[r][c];
         if (bubble && !visited[r][c]) {
           stateRef.current.fallingBubbles.push({
             id: bubble.id,
             x: bubble.x,
             y: bubble.y,
-            vx: (Math.random() - 0.5) * 5,
-            vy: 1.0 + Math.random() * 4,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 1.0 + Math.random() * 3,
             radius: BUBBLE_RADIUS,
             colorName: bubble.colorName,
             rotation: Math.random() * Math.PI * 2,
@@ -831,7 +776,7 @@ export default function GameBoard() {
         score: prev.score + scoreGain,
         maxCombo: Math.max(prev.maxCombo, dropCount)
       }));
-      addFloatingScore(CANVAS_WIDTH / 2, 220, `+${scoreGain} CASCADE!`, '#3FFFA2');
+      addFloatingScore(CANVAS_WIDTH / 2, 200, `+${scoreGain} CASCADE!`, '#3FFFA2');
     }
   };
 
@@ -848,9 +793,9 @@ export default function GameBoard() {
       color: 'rgba(255, 255, 255, 0.45)'
     });
 
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2;
-      const speed = 2.5 + Math.random() * 3.0;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const speed = 2.5 + Math.random() * 2.5;
       stateRef.current.particles.push({
         id: `p-shock-${Date.now()}-${i}`,
         x: centerX,
@@ -867,7 +812,8 @@ export default function GameBoard() {
     const grid = stateRef.current.bubbleGrid;
     let popCount = 0;
     for (let r = 0; r < HEX_GRID_ROWS; r++) {
-      for (let c = 0; c < HEX_GRID_COLS; c++) {
+      const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+      for (let c = 0; c < maxCols; c++) {
         const b = grid[r][c];
         if (b && Math.hypot(b.x - centerX, b.y - centerY) <= radiusMax) {
           popBubble(r, c, true, comboMultiplier);
@@ -880,7 +826,7 @@ export default function GameBoard() {
       if (Math.hypot(peg.x - centerX, peg.y - centerY) <= radiusMax + peg.radius) {
         peg.wiggleTime = 12;
         peg.hitCount++;
-        spawnExplosionParticles(peg.x, peg.y, '#FFE75C', 8);
+        spawnExplosionParticles(peg.x, peg.y, '#FFE75C', 6);
         if (peg.type === 'bomb') {
           peg.type = 'normal';
           triggerSplashZone(peg.x, peg.y, 160, comboMultiplier);
@@ -894,71 +840,15 @@ export default function GameBoard() {
 
     if (popCount > 0) {
       const splashScoreDelta = Math.round(popCount * 150 * comboMultiplier);
-      addFloatingScore(centerX, centerY, `SPLASH BLAST +${splashScoreDelta}!`, '#3DE4FF');
+      addFloatingScore(centerX, centerY, `SPLASH +${splashScoreDelta}!`, '#3DE4FF');
     }
-  };
-
-  // Shift grid downward
-  const shiftGridDown = () => {
-    const state = stateRef.current;
-    const grid = state.bubbleGrid;
-    let triggerGameOver = false;
-
-    for (let c = 0; c < HEX_GRID_COLS; c++) {
-      if (grid[HEX_GRID_ROWS - 1][c] !== null) triggerGameOver = true;
-    }
-
-    if (triggerGameOver) {
-      setGameState('game_over');
-      gameAudio.playBlast();
-      return;
-    }
-
-    for (let r = HEX_GRID_ROWS - 1; r > 0; r--) {
-      for (let c = 0; c < HEX_GRID_COLS; c++) {
-        const node = grid[r - 1][c];
-        if (node) {
-          node.gridY = r;
-          const coords = getGridPixelCoords(r, c);
-          node.y = coords.y;
-          node.x = coords.x;
-          node.isAnchor = false;
-        }
-        grid[r][c] = node;
-      }
-    }
-
-    const colors = getAllowedColors(difficulty, stats.score);
-    for (let c = 0; c < HEX_GRID_COLS; c++) {
-      const colorName = colors[Math.floor(Math.random() * colors.length)];
-      const coords = getGridPixelCoords(0, c);
-      grid[0][c] = {
-        id: `bubble-spawned-${0}-${c}-${Date.now()}`,
-        gridX: c,
-        gridY: 0,
-        x: coords.x,
-        y: coords.y,
-        radius: BUBBLE_RADIUS,
-        colorName,
-        isAnchor: true,
-        wiggleX: 0,
-        wiggleY: 0,
-        wiggleDx: 0,
-        wiggleDy: 0,
-        wiggleDecay: 0.90
-      };
-    }
-
-    state.pegs.forEach(peg => { peg.wiggleTime = 15; });
-    gameAudio.playClick();
-    addFloatingScore(CANVAS_WIDTH / 2, 80, "DESCENT WARNING!", '#FF7597');
   };
 
   // Particles generator
-  const spawnExplosionParticles = (x: number, y: number, color: string, count: number = 12) => {
+  const spawnExplosionParticles = (x: number, y: number, color: string, count: number = 10) => {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 1.0 + Math.random() * 4.5;
+      const speed = 1.0 + Math.random() * 4.0;
       stateRef.current.particles.push({
         id: `p-${Date.now()}-${Math.random()}`,
         x,
@@ -966,7 +856,7 @@ export default function GameBoard() {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed - (0.5 + Math.random() * 1.5),
         color,
-        radius: 2 + Math.random() * 4,
+        radius: 2 + Math.random() * 3,
         alpha: 1.0,
         life: 1.0
       });
@@ -979,34 +869,37 @@ export default function GameBoard() {
   };
 
   // Fire shooter bubble
-  const handleFireBubble = () => {
-    if (gameState !== 'playing') return;
-    if (stateRef.current.activeBubble) return;
+  const handleFireBubble = useCallback(() => {
+    if (gameStateRef.current !== 'playing') return;
+    if (stateRef.current.activeBubble) return; // Shot in progress
     if (stats.remainingAmmo <= 0) return;
 
     gameAudio.playBounce(1.0);
     const progressionLevel = Math.floor(stats.score / 500) + 1;
-    const speed = 12.0 * DIFFICULTY_SETTINGS[difficulty].speedMultiplier * (1 + (progressionLevel - 1) * 0.12);
+    const speed = 13.0 * DIFFICULTY_SETTINGS[difficultyRef.current].speedMultiplier * (1 + (progressionLevel - 1) * 0.08);
 
+    const angle = shooterAngleRef.current;
     const newActiveBubble: ActiveBubble = {
       x: CANVAS_WIDTH / 2,
       y: CANVAS_HEIGHT - 70,
-      vx: Math.cos(shooterAngle) * speed,
-      vy: Math.sin(shooterAngle) * speed,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
       radius: BUBBLE_RADIUS,
-      colorName: currentBubbleColor,
+      colorName: currentBubbleColorRef.current,
       bounceCount: 0,
-      maxBouncesAllowed: 20,
+      maxBouncesAllowed: 15,
       isSticky: false,
       trail: []
     };
 
     stateRef.current.activeBubble = newActiveBubble;
-    stateRef.current.comboCount = 0;
 
-    const allowed = getAllowedColors(difficulty, stats.score);
+    // Refresh queued colors
+    const allowed = getAllowedColors(difficultyRef.current, stats.score);
     const nextRandColor = allowed[Math.floor(Math.random() * allowed.length)];
-    setCurrentBubbleColor(nextBubbleColor);
+    currentBubbleColorRef.current = nextBubbleColorRef.current;
+    nextBubbleColorRef.current = nextRandColor;
+    setCurrentBubbleColor(currentBubbleColorRef.current);
     setNextBubbleColor(nextRandColor);
 
     setStats((prev) => ({
@@ -1014,7 +907,7 @@ export default function GameBoard() {
       remainingAmmo: prev.remainingAmmo - 1,
       bubblesShot: prev.bubblesShot + 1
     }));
-  };
+  }, [getAllowedColors, stats.remainingAmmo, stats.score]);
 
   // Countdown timer in playing state
   useEffect(() => {
@@ -1039,51 +932,42 @@ export default function GameBoard() {
   // Terminal state triggers: High score & platform sync
   useEffect(() => {
     if (gameState === 'game_over' || gameState === 'victory') {
-      saveScoreToLeaderboard(stats.score);
-      PlatformManager.sendScore(stats.score);
-    }
-  }, [gameState, stats.score, saveScoreToLeaderboard]);
-
-  // Update local best
-  useEffect(() => {
-    if (stats.score > localBest) {
-      setLocalBest(stats.score);
-      try {
-        localStorage.setItem('bubble_shooter_local_best', stats.score.toString());
-      } catch {
-        // Ignore
+      if (stats.score > 0) {
+        setLocalBest(prev => Math.max(prev, stats.score));
+        PlatformManager.sendScore(stats.score);
+        saveGameData(stats.score);
       }
     }
-  }, [stats.score, localBest]);
+  }, [gameState, stats.score, saveGameData]);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         e.preventDefault();
-        if (gameState === 'playing') {
+        if (gameStateRef.current === 'playing') {
           setGameState('paused');
           gameAudio.playClick();
-        } else if (gameState === 'paused') {
+        } else if (gameStateRef.current === 'paused') {
           setGameState('playing');
           gameAudio.playClick();
         }
       }
       if (e.key === 'q' || e.key === 'Q') {
-        if (gameState === 'playing') handleSwapBubbles();
+        handleSwapBubbles();
       }
       if (e.key === 'a' || e.key === 'A') {
-        if (gameState === 'playing') setShooterAngle((p) => Math.max(-2.95, p - 0.05));
+        shooterAngleRef.current = Math.max(-Math.PI + 0.15, shooterAngleRef.current - 0.05);
       }
       if (e.key === 'd' || e.key === 'D') {
-        if (gameState === 'playing') setShooterAngle((p) => Math.min(-0.19, p + 0.05));
+        shooterAngleRef.current = Math.min(-0.15, shooterAngleRef.current + 0.05);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, currentBubbleColor, nextBubbleColor]);
+  }, []);
 
-  // Main game animation & physics loop
+  // Main game animation & physics loop (Runs continuously without teardown)
   useEffect(() => {
     let animId: number;
     const canvas = canvasRef.current;
@@ -1094,66 +978,32 @@ export default function GameBoard() {
     const updatePhysics = () => {
       const state = stateRef.current;
       state.gameTick++;
-      const scoreDiffFactor = 1.0 + Math.min(1.0, stats.score / 5000);
+      const currentLevel = PRESET_LEVELS[currentLevelIdxRef.current];
 
-      if (gameState === 'paused') return;
+      if (gameStateRef.current === 'paused') return;
 
-      // Mouse ripples
-      if (state.mouseRipples) {
-        for (let i = state.mouseRipples.length - 1; i >= 0; i--) {
-          const r = state.mouseRipples[i];
-          r.radius += r.speed;
-          r.alpha -= 0.02;
-          if (r.alpha <= 0) state.mouseRipples.splice(i, 1);
-        }
-      }
-
-      // Auto descend timer
-      const diffSetting = DIFFICULTY_SETTINGS[difficulty];
-      if (diffSetting.spawnTimerMax > 0 && gameState === 'playing' && !state.activeBubble) {
-        state.spawnTimer += scoreDiffFactor;
-        if (state.spawnTimer >= diffSetting.spawnTimerMax) {
-          state.spawnTimer = 0;
-          shiftGridDown();
-        }
-      }
-
-      if (state.gameTick % 10 === 0) {
-        if (diffSetting.spawnTimerMax > 0) {
-          setSpawnPercent(Math.min(100, (state.spawnTimer / diffSetting.spawnTimerMax) * 100));
-        } else {
-          setSpawnPercent(0);
-        }
-      }
-
-      // Active Bubble physics
+      // 1. ACTIVE BUBBLE FLIGHT & SNAPPING
       if (state.activeBubble) {
         const ab = state.activeBubble;
         ab.vx *= 0.998;
         ab.vy *= 0.998;
-        ab.vy += activeLevelConfig.gravityY * DIFFICULTY_SETTINGS[difficulty].speedMultiplier * scoreDiffFactor;
+        ab.vy += currentLevel.gravityY * 0.5; // gentle gravity
         ab.x += ab.vx;
         ab.y += ab.vy;
 
         ab.trail.push({ x: ab.x, y: ab.y });
-        if (ab.trail.length > 12) ab.trail.shift();
+        if (ab.trail.length > 10) ab.trail.shift();
 
         // Wall collisions
         if (ab.x - ab.radius < 0) {
           ab.x = ab.radius;
-          ab.vx = -ab.vx * activeLevelConfig.bounceElasticity;
+          ab.vx = -ab.vx * currentLevel.bounceElasticity;
           gameAudio.playBounce(Math.abs(ab.vx) / 8);
           ab.bounceCount++;
         } else if (ab.x + ab.radius > CANVAS_WIDTH) {
           ab.x = CANVAS_WIDTH - ab.radius;
-          ab.vx = -ab.vx * activeLevelConfig.bounceElasticity;
+          ab.vx = -ab.vx * currentLevel.bounceElasticity;
           gameAudio.playBounce(Math.abs(ab.vx) / 8);
-          ab.bounceCount++;
-        }
-        if (ab.y - ab.radius < 0) {
-          ab.y = ab.radius;
-          ab.vy = -ab.vy * activeLevelConfig.bounceElasticity;
-          gameAudio.playBounce(Math.abs(ab.vy) / 8);
           ab.bounceCount++;
         }
 
@@ -1177,19 +1027,14 @@ export default function GameBoard() {
               const tx = -ny;
               const ty = nx;
               const rVelocityTangent = ab.vx * tx + ab.vy * ty;
-              const swirlStrength = 0.45;
-              const swirlDirection = rVelocityTangent > 0 ? 1 : -1;
-              const swirledTangentVelocity = rVelocityTangent * friction + swirlDirection * swirlStrength;
 
-              ab.vx = nx * (-rVelocityNormal * bounciness) + tx * swirledTangentVelocity;
-              ab.vy = ny * (-rVelocityNormal * bounciness) + ty * swirledTangentVelocity;
+              ab.vx = nx * (-rVelocityNormal * bounciness) + tx * (rVelocityTangent * friction);
+              ab.vy = ny * (-rVelocityNormal * bounciness) + ty * (rVelocityTangent * friction);
 
-              const strength = Math.hypot(ab.vx, ab.vy) / 12;
-              gameAudio.playBounce(Math.max(0.1, Math.min(strength, 1.2)));
-
+              gameAudio.playBounce(0.35);
               peg.hitCount++;
               peg.wiggleAngle = (Math.random() - 0.5) * 0.4;
-              peg.wiggleTime = 15;
+              peg.wiggleTime = 12;
 
               if (peg.type === 'bomb') {
                 peg.type = 'normal';
@@ -1204,75 +1049,86 @@ export default function GameBoard() {
           }
         });
 
-        // Bubble grid collision
-        let hasCollidedWithOtherBubble = false;
-        let collisionTarget: BubbleNode | null = null;
+        // Grid Collision & Immediate Snapping:
+        let hasCollided = false;
+        let targetRow = -1;
+        let targetCol = -1;
 
+        // Check contact with existing grid bubbles
         for (let r = 0; r < HEX_GRID_ROWS; r++) {
-          for (let c = 0; c < HEX_GRID_COLS; c++) {
+          const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+          for (let c = 0; c < maxCols; c++) {
             const b = state.bubbleGrid[r][c];
-            if (b && Math.hypot(ab.x - b.x, ab.y - b.y) < ab.radius + b.radius - 2) {
-              hasCollidedWithOtherBubble = true;
-              collisionTarget = b;
+            if (b && Math.hypot(ab.x - b.x, ab.y - b.y) <= ab.radius + b.radius - 2) {
+              hasCollided = true;
+              targetRow = r;
+              targetCol = c;
               break;
             }
           }
-          if (hasCollidedWithOtherBubble) break;
+          if (hasCollided) break;
         }
 
-        const speed = Math.hypot(ab.vx, ab.vy);
-        if (hasCollidedWithOtherBubble && collisionTarget) {
-          if (speed > 4.5 && ab.bounceCount < 4) {
-            const dx = ab.x - collisionTarget.x;
-            const dy = ab.y - collisionTarget.y;
-            const dist = Math.hypot(dx, dy);
-            const nx = dx / dist;
-            const ny = dy / dist;
-            ab.x = collisionTarget.x + nx * (ab.radius + collisionTarget.radius);
+        // Reached ceiling line?
+        const reachedCeiling = ab.y - ab.radius <= CEILING_Y;
 
-            const rVelNormal = ab.vx * nx + ab.vy * ny;
-            if (rVelNormal < 0) {
-              const impulse = -(1 + activeLevelConfig.bounceElasticity) * rVelNormal;
-              ab.vx += impulse * nx;
-              ab.vy += impulse * ny;
-              gameAudio.playBounce(0.35);
+        if (hasCollided || reachedCeiling) {
+          // Find the best empty neighbor cell to snap into
+          let snapR = -1;
+          let snapC = -1;
+          let minDistance = Infinity;
 
-              collisionTarget.wiggleDx = nx * 3.5;
-              collisionTarget.wiggleDy = ny * 3.5;
-              collisionTarget.wiggleDecay = 0.88;
-              ab.bounceCount++;
-            }
-          } else {
-            ab.isSticky = true;
+          if (hasCollided && targetRow >= 0 && targetCol >= 0) {
+            // Check direct hex neighbors of the hit bubble
+            const candidateNeighbors = getNeighbors(targetRow, targetCol);
+            candidateNeighbors.forEach(n => {
+              if (state.bubbleGrid[n.r][n.c] === null) {
+                const cellPos = getGridPixelCoords(n.r, n.c);
+                const d = Math.hypot(ab.x - cellPos.x, ab.y - cellPos.y);
+                if (d < minDistance) {
+                  minDistance = d;
+                  snapR = n.r;
+                  snapC = n.c;
+                }
+              }
+            });
           }
-        }
 
-        if (ab.isSticky || ab.y < BUBBLE_RADIUS * 2 + 50 || ab.bounceCount > ab.maxBouncesAllowed || speed < 0.8) {
-          let closestCell: { r: number; c: number; dist: number } | null = null;
-          for (let r = 0; r < HEX_GRID_ROWS; r++) {
-            for (let c = 0; c < HEX_GRID_COLS; c++) {
-              if (state.bubbleGrid[r][c] === null) {
-                const cellPixel = getGridPixelCoords(r, c);
-                const dist = Math.hypot(ab.x - cellPixel.x, ab.y - cellPixel.y);
-                if (closestCell === null || dist < closestCell.dist) {
-                  closestCell = { r, c, dist };
+          // Fallback: find any nearest empty cell (especially if reaching ceiling)
+          if (snapR === -1) {
+            for (let r = 0; r < HEX_GRID_ROWS; r++) {
+              const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+              for (let c = 0; c < maxCols; c++) {
+                if (state.bubbleGrid[r][c] === null) {
+                  // Only allow row 0 or cells adjacent to an existing bubble
+                  const isTop = r === 0;
+                  const hasNeighbor = getNeighbors(r, c).some(n => state.bubbleGrid[n.r][n.c] !== null);
+                  if (isTop || hasNeighbor) {
+                    const cellPos = getGridPixelCoords(r, c);
+                    const d = Math.hypot(ab.x - cellPos.x, ab.y - cellPos.y);
+                    if (d < minDistance) {
+                      minDistance = d;
+                      snapR = r;
+                      snapC = c;
+                    }
+                  }
                 }
               }
             }
           }
 
-          if (closestCell && closestCell.dist < BUBBLE_DIAMETER * 2) {
-            const { r, c } = closestCell;
-            const targetCoords = getGridPixelCoords(r, c);
-            state.bubbleGrid[r][c] = {
-              id: `bubble-${r}-${c}-${Date.now()}`,
-              gridX: c,
-              gridY: r,
-              x: targetCoords.x,
-              y: targetCoords.y,
+          // Register landed bubble
+          if (snapR >= 0 && snapC >= 0) {
+            const snapPos = getGridPixelCoords(snapR, snapC);
+            state.bubbleGrid[snapR][snapC] = {
+              id: `bubble-${snapR}-${snapC}-${Date.now()}`,
+              gridX: snapC,
+              gridY: snapR,
+              x: snapPos.x,
+              y: snapPos.y,
               radius: BUBBLE_RADIUS,
               colorName: ab.colorName,
-              isAnchor: r === 0,
+              isAnchor: snapR === 0,
               wiggleX: 0,
               wiggleY: 0,
               wiggleDx: 0,
@@ -1281,45 +1137,56 @@ export default function GameBoard() {
             };
 
             gameAudio.playClick();
-            const cluster = findMatchCluster(r, c, ab.colorName);
 
+            // Match-3 check
+            const cluster = findMatchCluster(snapR, snapC, ab.colorName);
             if (cluster.length >= 3) {
               const popMediansX = cluster.reduce((sum, cl) => sum + state.bubbleGrid[cl.r][cl.c]!.x, 0) / cluster.length;
               const popMediansY = cluster.reduce((sum, cl) => sum + state.bubbleGrid[cl.r][cl.c]!.y, 0) / cluster.length;
 
-              const nextCombo = comboCount + 1;
-              setComboCount(nextCombo);
-              const comboMultiplier = 1.0 + (nextCombo - 1) * 0.5;
-
-              cluster.forEach((cell) => {
-                popBubble(cell.r, cell.c, false, comboMultiplier);
+              setComboCount(prev => {
+                const next = prev + 1;
+                const multiplier = 1.0 + (next - 1) * 0.5;
+                cluster.forEach(cell => popBubble(cell.r, cell.c, false, multiplier));
+                triggerSplashZone(popMediansX, popMediansY, 140, multiplier);
+                resolveFloatingBubbles(multiplier);
+                if (next > 1) {
+                  addFloatingScore(popMediansX, popMediansY - 30, `COMBO x${next}!`, '#FFE75C');
+                }
+                return next;
               });
-
-              triggerSplashZone(popMediansX, popMediansY, 145, comboMultiplier);
-              resolveFloatingBubbles(comboMultiplier);
-
-              if (nextCombo > 1) {
-                addFloatingScore(popMediansX, popMediansY - 45, `COMBO x${nextCombo}!`, '#FFE75C');
-              }
             } else {
               setComboCount(0);
-              const landingNode = state.bubbleGrid[r][c];
-              if (landingNode) {
-                landingNode.wiggleDx = (Math.random() - 0.5) * 5;
-                landingNode.wiggleDy = 4.0;
+              const node = state.bubbleGrid[snapR][snapC];
+              if (node) {
+                node.wiggleDx = (Math.random() - 0.5) * 4;
+                node.wiggleDy = 3;
               }
             }
-            state.activeBubble = null;
-          } else {
-            state.activeBubble = null;
           }
+
+          state.activeBubble = null;
+        }
+
+        // Off-screen safety: if active bubble falls into score buckets at bottom
+        if (ab.y - ab.radius > CANVAS_HEIGHT - 65) {
+          state.scoreBuckets.forEach((bucket) => {
+            if (ab.x >= bucket.xStart && ab.x <= bucket.xEnd) {
+              bucket.pulseTime = 15;
+              setStats((p) => ({ ...p, score: p.score + bucket.scoreValue }));
+              addFloatingScore(ab.x, CANVAS_HEIGHT - 80, `+${bucket.scoreValue}!`, bucket.color);
+              spawnExplosionParticles(ab.x, CANVAS_HEIGHT - 50, bucket.color, 10);
+              gameAudio.playChime(3);
+            }
+          });
+          state.activeBubble = null;
         }
       }
 
-      // Falling Bubbles
+      // 2. FALLING CASCADING BUBBLES
       for (let i = state.fallingBubbles.length - 1; i >= 0; i--) {
         const fb = state.fallingBubbles[i];
-        fb.vy += 0.22 * scoreDiffFactor;
+        fb.vy += 0.22;
         fb.vx *= 0.995;
         fb.x += fb.vx;
         fb.y += fb.vy;
@@ -1328,11 +1195,9 @@ export default function GameBoard() {
         if (fb.x - fb.radius < 0) {
           fb.x = fb.radius;
           fb.vx = -fb.vx * 0.75;
-          gameAudio.playBounce(0.2);
         } else if (fb.x + fb.radius > CANVAS_WIDTH) {
           fb.x = CANVAS_WIDTH - fb.radius;
           fb.vx = -fb.vx * 0.75;
-          gameAudio.playBounce(0.2);
         }
 
         state.pegs.forEach((peg) => {
@@ -1347,41 +1212,31 @@ export default function GameBoard() {
             fb.y = peg.y + ny * minDist;
             const speedNormal = fb.vx * nx + fb.vy * ny;
             if (speedNormal < 0) {
-              const bounciness = 0.75;
-              const friction = 0.88;
-              const tx = -ny;
-              const ty = nx;
-              const speedTangent = fb.vx * tx + fb.vy * ty;
-              fb.vx = nx * (-speedNormal * bounciness) + tx * (speedTangent * friction);
-              fb.vy = ny * (-speedNormal * bounciness) + ty * (speedTangent * friction);
-              peg.wiggleTime = 10;
-              peg.hitCount++;
-              gameAudio.playBounce(0.25);
+              fb.vx = nx * (-speedNormal * 0.75);
+              fb.vy = ny * (-speedNormal * 0.75);
+              peg.wiggleTime = 8;
+              gameAudio.playBounce(0.2);
               setStats((p) => ({ ...p, score: p.score + 50 }));
-              addFloatingScore(fb.x, fb.y, "+50!", '#3DE4FF');
             }
           }
         });
 
         // Bottom Buckets
         if (fb.y - fb.radius > CANVAS_HEIGHT - 65) {
-          let bucketHit: ScoreBucket | null = null;
           state.scoreBuckets.forEach((bucket) => {
-            if (fb.x >= bucket.xStart && fb.x <= bucket.xEnd) bucketHit = bucket;
+            if (fb.x >= bucket.xStart && fb.x <= bucket.xEnd) {
+              bucket.pulseTime = 15;
+              setStats((p) => ({ ...p, score: p.score + bucket.scoreValue }));
+              addFloatingScore(fb.x, CANVAS_HEIGHT - 80, `+${bucket.scoreValue}!`, bucket.color);
+              spawnExplosionParticles(fb.x, CANVAS_HEIGHT - 50, bucket.color, 12);
+              gameAudio.playChime(4); 
+            }
           });
-          if (bucketHit) {
-            const bh: ScoreBucket = bucketHit;
-            bh.pulseTime = 15;
-            setStats((p) => ({ ...p, score: p.score + bh.scoreValue }));
-            addFloatingScore(fb.x, CANVAS_HEIGHT - 80, `+${bh.scoreValue}!`, bh.color);
-            spawnExplosionParticles(fb.x, CANVAS_HEIGHT - 50, bh.color, 12);
-            gameAudio.playChime(4); 
-          }
           state.fallingBubbles.splice(i, 1);
         }
       }
 
-      // Particles & Splash
+      // 3. PARTICLES & VISUAL EFFECTS
       for (let i = state.particles.length - 1; i >= 0; i--) {
         const p = state.particles[i];
         p.vy += 0.08;
@@ -1416,7 +1271,8 @@ export default function GameBoard() {
       });
 
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
-        for (let c = 0; c < HEX_GRID_COLS; c++) {
+        const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+        for (let c = 0; c < maxCols; c++) {
           const b = state.bubbleGrid[r][c];
           if (b) {
             b.wiggleX += b.wiggleDx;
@@ -1433,31 +1289,31 @@ export default function GameBoard() {
         if (b.pulseTime > 0) b.pulseTime--;
       });
 
-      // Victory / Defeat evaluation
+      // 4. VICTORY & DEFEAT CHECK
       let bubbleCountLeft = 0;
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
-        for (let c = 0; c < HEX_GRID_COLS; c++) {
+        const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+        for (let c = 0; c < maxCols; c++) {
           if (state.bubbleGrid[r][c] !== null) bubbleCountLeft++;
         }
       }
 
-      if (bubbleCountLeft === 0 && gameState === 'playing' && state.fallingBubbles.length === 0) {
+      if (bubbleCountLeft === 0 && gameStateRef.current === 'playing' && state.fallingBubbles.length === 0) {
         setGameState('victory');
         gameAudio.playChime(6);
-        recordClearTime(timeLeft);
-      } else if (stats.remainingAmmo === 0 && !state.activeBubble && state.fallingBubbles.length === 0 && gameState === 'playing') {
+      } else if (stats.remainingAmmo === 0 && !state.activeBubble && state.fallingBubbles.length === 0 && gameStateRef.current === 'playing') {
         setTimeout(() => {
-          setGameState('game_over');
-        }, 1200);
+          setGameState(curr => (curr === 'playing' ? 'game_over' : curr));
+        }, 800);
       }
     };
 
-    // Render Canvas frame
+    // Render Canvas
     const renderGraphics = () => {
       const state = stateRef.current;
       ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // Deep space background
+      // Deep arcade cabinet background
       const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
       bgGrad.addColorStop(0, '#090D1A');
       bgGrad.addColorStop(0.5, '#070A14');
@@ -1465,7 +1321,7 @@ export default function GameBoard() {
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-      // Minimal subtle arcade grid lines
+      // Subtle background grid
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.015)';
       ctx.lineWidth = 1;
       for (let x = 0; x < CANVAS_WIDTH; x += 40) {
@@ -1474,37 +1330,19 @@ export default function GameBoard() {
         ctx.lineTo(x, CANVAS_HEIGHT - 50);
         ctx.stroke();
       }
-      for (let y = 0; y < CANVAS_HEIGHT - 50; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(CANVAS_WIDTH, y);
-        ctx.stroke();
-      }
 
       // Ceiling line
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(0, 45);
-      ctx.lineTo(CANVAS_WIDTH, 45);
+      ctx.moveTo(0, CEILING_Y - BUBBLE_RADIUS);
+      ctx.lineTo(CANVAS_WIDTH, CEILING_Y - BUBBLE_RADIUS);
       ctx.stroke();
 
-      // Mouse ripples
-      if (state.mouseRipples) {
-        state.mouseRipples.forEach((r) => {
-          ctx.save();
-          ctx.strokeStyle = `rgba(165, 180, 252, ${r.alpha})`;
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        });
-      }
-
-      // Grid Bubbles
+      // Stationary Grid Bubbles
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
-        for (let c = 0; c < HEX_GRID_COLS; c++) {
+        const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+        for (let c = 0; c < maxCols; c++) {
           const b = state.bubbleGrid[r][c];
           if (b) {
             drawGlobe(ctx, b.x + b.wiggleX, b.y + b.wiggleY, b.radius, b.colorName);
@@ -1571,36 +1409,41 @@ export default function GameBoard() {
         drawGlobe(ctx, ab.x, ab.y, ab.radius, ab.colorName);
       }
 
-      // Aim trajectory dotted raycast preview
-      if (!state.activeBubble && gameState === 'playing' && stats.remainingAmmo > 0) {
+      // AIM TRAJECTORY PREVIEW (Raycast checking walls, pegs, and grid bubbles)
+      if (!state.activeBubble && gameStateRef.current === 'playing' && stats.remainingAmmo > 0) {
         ctx.save();
         ctx.setLineDash([5, 8]);
-        ctx.strokeStyle = BUBBLE_COLORS[currentBubbleColor]?.value || 'rgba(255,255,255,0.4)';
-        ctx.shadowColor = BUBBLE_COLORS[currentBubbleColor]?.glow || 'rgba(255,255,255,0.2)';
+        ctx.strokeStyle = BUBBLE_COLORS[currentBubbleColorRef.current]?.value || 'rgba(255,255,255,0.4)';
+        ctx.shadowColor = BUBBLE_COLORS[currentBubbleColorRef.current]?.glow || 'rgba(255,255,255,0.2)';
         ctx.shadowBlur = 10;
         ctx.lineWidth = 3;
 
         let rayX = CANVAS_WIDTH / 2;
         let rayY = CANVAS_HEIGHT - 70;
-        let rayVx = Math.cos(shooterAngle) * 9.0;
-        let rayVy = Math.sin(shooterAngle) * 9.0;
+        const angle = shooterAngleRef.current;
+        let rayVx = Math.cos(angle) * 10;
+        let rayVy = Math.sin(angle) * 10;
 
         ctx.beginPath();
         ctx.moveTo(rayX, rayY);
 
-        for (let step = 0; step < 60; step++) {
-          rayVy += activeLevelConfig.gravityY;
+        let hitPoint = { x: rayX, y: rayY };
+
+        for (let step = 0; step < 75; step++) {
+          rayVy += 0.05;
           rayX += rayVx;
           rayY += rayVy;
 
+          // Wall bounce
           if (rayX - BUBBLE_RADIUS < 0) {
             rayX = BUBBLE_RADIUS;
-            rayVx = -rayVx * activeLevelConfig.bounceElasticity;
+            rayVx = -rayVx * 0.9;
           } else if (rayX + BUBBLE_RADIUS > CANVAS_WIDTH) {
             rayX = CANVAS_WIDTH - BUBBLE_RADIUS;
-            rayVx = -rayVx * activeLevelConfig.bounceElasticity;
+            rayVx = -rayVx * 0.9;
           }
 
+          // Peg colliders
           state.pegs.forEach((peg) => {
             const dx = rayX - peg.x;
             const dy = rayY - peg.y;
@@ -1611,28 +1454,45 @@ export default function GameBoard() {
               rayX = peg.x + nx * (BUBBLE_RADIUS + peg.radius);
               const speedNormal = rayVx * nx + rayVy * ny;
               if (speedNormal < 0) {
-                const impulse = -(1 + activeLevelConfig.bounceElasticity) * speedNormal;
-                rayVx += impulse * nx;
-                rayVy += impulse * ny;
+                rayVx -= 1.8 * speedNormal * nx;
+                rayVy -= 1.8 * speedNormal * ny;
               }
             }
           });
 
           ctx.lineTo(rayX, rayY);
-          if (rayY < BUBBLE_RADIUS + 45) break;
+          hitPoint = { x: rayX, y: rayY };
+
+          // Check if ray collides with any bubble in the grid
+          let hitBubble = false;
+          for (let r = 0; r < HEX_GRID_ROWS; r++) {
+            const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
+            for (let c = 0; c < maxCols; c++) {
+              const b = state.bubbleGrid[r][c];
+              if (b && Math.hypot(rayX - b.x, rayY - b.y) <= BUBBLE_DIAMETER) {
+                hitBubble = true;
+                break;
+              }
+            }
+            if (hitBubble) break;
+          }
+
+          if (hitBubble || rayY <= CEILING_Y) break;
         }
 
         ctx.stroke();
         ctx.restore();
 
-        // Target circle
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.strokeStyle = BUBBLE_COLORS[currentBubbleColor]?.value || 'white';
-        ctx.lineWidth = 1;
+        // Ghost landing bubble preview
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.strokeStyle = BUBBLE_COLORS[currentBubbleColorRef.current]?.value || 'white';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(rayX, Math.max(BUBBLE_RADIUS + 60, rayY), BUBBLE_RADIUS, 0, Math.PI * 2);
+        ctx.arc(hitPoint.x, hitPoint.y, BUBBLE_RADIUS, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
 
       // Falling Bubbles
@@ -1648,9 +1508,9 @@ export default function GameBoard() {
       state.splashEffects.forEach((se) => {
         ctx.save();
         ctx.strokeStyle = se.color;
-        ctx.lineWidth = 5 * (1 - se.progress);
+        ctx.lineWidth = 4 * (1 - se.progress);
         ctx.shadowColor = '#3DE4FF';
-        ctx.shadowBlur = 20 * (1 - se.progress);
+        ctx.shadowBlur = 18 * (1 - se.progress);
         ctx.beginPath();
         ctx.arc(se.x, se.y, se.radius, 0, Math.PI * 2);
         ctx.stroke();
@@ -1688,7 +1548,7 @@ export default function GameBoard() {
         ctx.globalAlpha = 1.0;
 
         ctx.fillStyle = isPulse ? '#FFFFFF' : '#94A3B8';
-        ctx.font = isPulse ? '900 14px system-ui, -apple-system, sans-serif' : 'bold 11px system-ui, -apple-system, sans-serif';
+        ctx.font = isPulse ? '900 14px system-ui, sans-serif' : 'bold 11px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(b.label, (b.xStart + b.xEnd) / 2, CANVAS_HEIGHT - 16);
       });
@@ -1696,7 +1556,7 @@ export default function GameBoard() {
       // Floating Scores
       state.floatingScores.forEach((fs) => {
         ctx.fillStyle = fs.color;
-        ctx.font = '900 13px system-ui, -apple-system, sans-serif';
+        ctx.font = '900 13px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.shadowColor = 'black';
         ctx.shadowBlur = 4;
@@ -1716,7 +1576,7 @@ export default function GameBoard() {
       ctx.fill();
       ctx.stroke();
 
-      const shooterColor = BUBBLE_COLORS[currentBubbleColor] || BUBBLE_COLORS.pink;
+      const shooterColor = BUBBLE_COLORS[currentBubbleColorRef.current] || BUBBLE_COLORS.pink;
       ctx.strokeStyle = shooterColor.value;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1725,7 +1585,7 @@ export default function GameBoard() {
 
       ctx.save();
       ctx.translate(nozzleCenterX, nozzleCenterY);
-      ctx.rotate(shooterAngle);
+      ctx.rotate(shooterAngleRef.current);
 
       ctx.fillStyle = '#334155';
       ctx.strokeStyle = '#475569';
@@ -1745,8 +1605,8 @@ export default function GameBoard() {
       ctx.fill();
       ctx.restore();
 
-      if (!state.activeBubble && stats.remainingAmmo > 0 && gameState === 'playing') {
-        drawGlobe(ctx, nozzleCenterX, nozzleCenterY, 14, currentBubbleColor);
+      if (!state.activeBubble && stats.remainingAmmo > 0 && gameStateRef.current === 'playing') {
+        drawGlobe(ctx, nozzleCenterX, nozzleCenterY, 14, currentBubbleColorRef.current);
       }
 
       // YouTube Playables: Report firstFrameReady on initial paint
@@ -1797,10 +1657,10 @@ export default function GameBoard() {
 
     animId = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(animId);
-  }, [stats.remainingAmmo, shooterAngle, currentBubbleColor, nextBubbleColor, currentLevelIdx, gameState, difficulty, activeLevelConfig]);
+  }, [stats.remainingAmmo]);
 
   // Pointer position tracking with accurate scaling
-  const handlePointerMove = (clientX: number, clientY: number) => {
+  const handlePointerAim = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1809,30 +1669,44 @@ export default function GameBoard() {
     const serverX = (clientX - rect.left) * scaleX;
     const serverY = (clientY - rect.top) * scaleY;
 
-    stateRef.current.mousePos = { x: serverX, y: serverY };
     const muzzleX = CANVAS_WIDTH / 2;
     const muzzleY = CANVAS_HEIGHT - 70;
-    const angle = Math.atan2(serverY - muzzleY, serverX - muzzleX);
-    const boundedAngle = Math.max(-2.95, Math.min(-0.19, angle));
-    setShooterAngle(boundedAngle);
+
+    // Constrain aim to upper half of the board
+    const targetY = Math.min(muzzleY - 5, serverY);
+    const angle = Math.atan2(targetY - muzzleY, serverX - muzzleX);
+    const boundedAngle = Math.max(-Math.PI + 0.15, Math.min(-0.15, angle));
+    shooterAngleRef.current = boundedAngle;
   };
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    handlePointerMove(e.clientX, e.clientY);
+  // Pointer event handlers (Works identically for mouse, touch, and stylus)
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    isPointerDownRef.current = true;
+    handlePointerAim(e.clientX, e.clientY);
   };
 
-  const handleTouchMove = (e: React.TouchEvent<HTMLCanvasElement>) => {
-    if (e.touches.length > 0) {
-      handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    handlePointerAim(e.clientX, e.clientY);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (isPointerDownRef.current) {
+      isPointerDownRef.current = false;
+      handlePointerAim(e.clientX, e.clientY);
+      handleFireBubble();
     }
   };
 
-  const handleTouchEnd = () => {
-    handleFireBubble();
-  };
-
   return (
-    <div className="relative w-full max-w-[520px] h-[min(98dvh,760px)] aspect-[580/760] rounded-3xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(99,102,241,0.25)] bg-slate-950 flex flex-col justify-between select-none">
+    <div 
+      className="relative rounded-3xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(99,102,241,0.25)] bg-slate-950 flex flex-col items-center justify-center select-none"
+      style={{
+        width: '100%',
+        maxWidth: '520px',
+        aspectRatio: '580 / 760',
+        maxHeight: 'calc(100dvh - 20px)'
+      }}
+    >
       
       {/* FLOATING TOP APPLE GLASS HUD */}
       <div className="absolute top-3 inset-x-3 z-20 flex items-center justify-between pointer-events-none gap-2">
@@ -1879,7 +1753,6 @@ export default function GameBoard() {
 
         {/* Right: Ammo, Sound, Pause */}
         <div className="flex items-center gap-1.5 pointer-events-auto">
-          {/* Ammo Badge */}
           <div className="apple-glass-pill px-2.5 py-1.5 rounded-full flex items-center gap-1 text-[11px] font-mono font-bold text-slate-200 shadow-md">
             <span className={stats.remainingAmmo <= 3 ? "text-rose-400 animate-pulse" : "text-sky-300"}>
               {stats.remainingAmmo}
@@ -1887,7 +1760,6 @@ export default function GameBoard() {
             <span className="text-slate-400 text-[10px]">🔮</span>
           </div>
 
-          {/* Sound Toggle */}
           <button
             onClick={handleToggleMute}
             className="apple-glass-pill p-1.5 rounded-full text-slate-300 hover:text-white transition-all cursor-pointer shadow-md"
@@ -1896,7 +1768,6 @@ export default function GameBoard() {
             {isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-slate-200" />}
           </button>
 
-          {/* Pause Button */}
           {gameState === 'playing' && (
             <button
               onClick={() => {
@@ -1917,10 +1788,9 @@ export default function GameBoard() {
         ref={canvasRef}
         width={CANVAS_WIDTH}
         height={CANVAS_HEIGHT}
-        onMouseMove={handleMouseMove}
-        onClick={handleFireBubble}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
         className="w-full h-full block touch-none cursor-crosshair"
       />
 
@@ -1956,7 +1826,6 @@ export default function GameBoard() {
 
         {/* Right: +5 Balls Rewarded Ad & Time Countdown */}
         <div className="flex items-center gap-2 pointer-events-auto">
-          {/* Rewarded Ad Extra Ammo Button */}
           <button
             onClick={handleWatchAdForBalls}
             disabled={adLoading}
@@ -1967,7 +1836,6 @@ export default function GameBoard() {
             <span className="text-[11px]">+5 BALLS</span>
           </button>
 
-          {/* Time Limit Indicator */}
           {DIFFICULTY_SETTINGS[difficulty].spawnTimerMax > 0 && (
             <div className="apple-glass px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 text-[11px] font-mono font-bold text-slate-300 shadow-xl">
               <Clock className="w-3 h-3 text-slate-400" />
@@ -1996,7 +1864,6 @@ export default function GameBoard() {
               transition={{ type: 'spring', damping: 20 }}
               className="apple-glass p-8 rounded-3xl max-w-sm w-full space-y-6 shadow-2xl relative"
             >
-              {/* Header Title */}
               <div className="space-y-1">
                 <div className="flex justify-center mb-2">
                   <div className="flex gap-1.5">
@@ -2020,7 +1887,6 @@ export default function GameBoard() {
                 </p>
               </div>
 
-              {/* High Score Banner */}
               {localBest > 0 && (
                 <div className="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between font-mono text-xs">
                   <span className="text-slate-400 flex items-center gap-1.5">
@@ -2030,7 +1896,6 @@ export default function GameBoard() {
                 </div>
               )}
 
-              {/* Difficulty selector pills */}
               <div className="space-y-1.5 text-left">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">Intensity Mode</span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2058,7 +1923,6 @@ export default function GameBoard() {
                 </div>
               </div>
 
-              {/* BIG PLAY BUTTON */}
               <button
                 onClick={handleStartGame}
                 className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-400 via-indigo-500 to-pink-500 hover:opacity-95 text-white font-black text-base shadow-xl shadow-indigo-500/30 transition-all transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer flex items-center justify-center gap-2 uppercase tracking-wide"
@@ -2090,7 +1954,7 @@ export default function GameBoard() {
 
               <div className="space-y-1">
                 <h2 className="text-2xl font-black tracking-tight text-white uppercase italic">GAME PAUSED</h2>
-                <p className="text-xs text-slate-400">Match bubbles and pop cascading combos</p>
+                <p className="text-xs text-slate-400">Match 3+ bubbles and pop cascading combos</p>
               </div>
 
               <div className="bg-white/5 p-4 rounded-2xl border border-white/10 text-left space-y-2 font-mono text-xs">
@@ -2224,7 +2088,6 @@ export default function GameBoard() {
               </div>
 
               <div className="space-y-2">
-                {/* Watch Ad to Continue Button */}
                 <button
                   onClick={handleWatchAdForBalls}
                   disabled={adLoading}
