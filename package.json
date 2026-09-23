@@ -1,13 +1,14 @@
 {
-  "name": "react-example",
+  "name": "bubble-pop-blast",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "build:all": "node scripts/build-platforms.js",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist builds .temp_build",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
