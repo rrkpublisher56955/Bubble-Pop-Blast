@@ -13,6 +13,7 @@ import {
 } from '../types';
 import { gameAudio } from '../utils/audio';
 import { PlatformManager } from '../platform';
+import { PRESET_LEVELS, TOTAL_LEVELS, LevelConfig, SECTOR_NAMES } from '../data/levels';
 import { 
   Volume2, 
   VolumeX, 
@@ -27,7 +28,10 @@ import {
   Trophy, 
   Gift, 
   Layers, 
-  X 
+  X,
+  Lock,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -95,184 +99,7 @@ const GRID_MARGIN_X = (CANVAS_WIDTH - HEX_GRID_COLS * BUBBLE_DIAMETER) / 2; // 2
 const CEILING_Y = 56;
 const ROW_HEIGHT = BUBBLE_RADIUS * Math.sqrt(3); // ~31.18px
 
-interface LevelConfig {
-  name: string;
-  description: string;
-  maxAmmo: number;
-  gravityY: number;
-  bounceElasticity: number;
-  pegs: { x: number; y: number; type: Peg['type'] }[];
-  initialBubbles: { gridX: number; gridY: number; colorName: string }[];
-}
 
-const PRESET_LEVELS: LevelConfig[] = [
-  {
-    name: "Bouncy Beginnings",
-    description: "Learn the ropes! Bouncers and light peg grids. A warm welcome.",
-    maxAmmo: 18,
-    gravityY: 0.10,
-    bounceElasticity: 0.88,
-    pegs: [
-      { x: 150, y: 390, type: 'normal' },
-      { x: 290, y: 410, type: 'bouncy' },
-      { x: 430, y: 390, type: 'normal' },
-      { x: 120, y: 490, type: 'normal' },
-      { x: 220, y: 510, type: 'normal' },
-      { x: 360, y: 510, type: 'normal' },
-      { x: 460, y: 490, type: 'normal' },
-      { x: 290, y: 570, type: 'bouncy' },
-    ],
-    initialBubbles: [
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[i % 4] })),
-      ...Array.from({ length: 14 }, (_, i) => ({ gridX: i, gridY: 1, colorName: BUBBLE_COLOR_KEYS[(i + 1) % 4] })),
-      { gridX: 4, gridY: 2, colorName: 'pink' },
-      { gridX: 5, gridY: 2, colorName: 'pink' },
-      { gridX: 6, gridY: 2, colorName: 'cyan' },
-      { gridX: 7, gridY: 2, colorName: 'cyan' },
-      { gridX: 8, gridY: 2, colorName: 'lavender' },
-      { gridX: 9, gridY: 2, colorName: 'lavender' },
-      { gridX: 4, gridY: 3, colorName: 'pink' },
-      { gridX: 5, gridY: 3, colorName: 'mint' },
-      { gridX: 6, gridY: 3, colorName: 'yellow' },
-      { gridX: 7, gridY: 3, colorName: 'yellow' },
-      { gridX: 8, gridY: 3, colorName: 'mint' },
-      { gridX: 9, gridY: 3, colorName: 'lavender' },
-    ]
-  },
-  {
-    name: "Peg Forest Pinball",
-    description: "Tight lanes of high-bounce pegs guarding same-color dense bubble pockets.",
-    maxAmmo: 15,
-    gravityY: 0.12,
-    bounceElasticity: 0.92,
-    pegs: [
-      { x: 90, y: 360, type: 'bouncy' },
-      { x: 190, y: 360, type: 'normal' },
-      { x: 290, y: 340, type: 'bomb' },
-      { x: 390, y: 360, type: 'normal' },
-      { x: 490, y: 360, type: 'bouncy' },
-      { x: 140, y: 460, type: 'normal' },
-      { x: 240, y: 440, type: 'score-multiplier' },
-      { x: 340, y: 440, type: 'score-multiplier' },
-      { x: 440, y: 460, type: 'normal' },
-      { x: 210, y: 540, type: 'bouncy' },
-      { x: 290, y: 560, type: 'bouncy' },
-      { x: 370, y: 540, type: 'bouncy' },
-    ],
-    initialBubbles: [
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[Math.floor(i / 3) % BUBBLE_COLOR_KEYS.length] })),
-      ...Array.from({ length: 14 }, (_, i) => ({ gridX: i, gridY: 1, colorName: BUBBLE_COLOR_KEYS[Math.floor(i / 3.1) % BUBBLE_COLOR_KEYS.length] })),
-      { gridX: 1, gridY: 2, colorName: 'orange' },
-      { gridX: 2, gridY: 2, colorName: 'orange' },
-      { gridX: 3, gridY: 2, colorName: 'orange' },
-      { gridX: 11, gridY: 2, colorName: 'yellow' },
-      { gridX: 12, gridY: 2, colorName: 'yellow' },
-      { gridX: 13, gridY: 2, colorName: 'yellow' },
-      { gridX: 2, gridY: 3, colorName: 'orange' },
-      { gridX: 12, gridY: 3, colorName: 'yellow' },
-    ]
-  },
-  {
-    name: "The Core Cascade",
-    description: "A colossal ring of bubbles surrounds a static bomb. Precise aiming required!",
-    maxAmmo: 13,
-    gravityY: 0.14,
-    bounceElasticity: 0.94,
-    pegs: [
-      { x: 100, y: 400, type: 'score-multiplier' },
-      { x: 480, y: 400, type: 'score-multiplier' },
-      { x: 150, y: 490, type: 'normal' },
-      { x: 430, y: 490, type: 'normal' },
-      { x: 290, y: 460, type: 'bouncy' },
-      { x: 290, y: 550, type: 'bomb' },
-    ],
-    initialBubbles: [
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: 'pink' })),
-      ...Array.from({ length: 14 }, (_, i) => ({ gridX: i, gridY: 1, colorName: 'mint' })),
-      { gridX: 5, gridY: 2, colorName: 'cyan' },
-      { gridX: 6, gridY: 2, colorName: 'cyan' },
-      { gridX: 7, gridY: 2, colorName: 'cyan' },
-      { gridX: 8, gridY: 2, colorName: 'cyan' },
-      { gridX: 9, gridY: 2, colorName: 'cyan' },
-      { gridX: 5, gridY: 3, colorName: 'orange' },
-      { gridX: 6, gridY: 3, colorName: 'orange' },
-      { gridX: 7, gridY: 3, colorName: 'orange' },
-      { gridX: 8, gridY: 3, colorName: 'orange' },
-      { gridX: 6, gridY: 4, colorName: 'lavender' },
-      { gridX: 7, gridY: 4, colorName: 'lavender' },
-      { gridX: 8, gridY: 4, colorName: 'lavender' },
-      { gridX: 6, gridY: 5, colorName: 'yellow' },
-      { gridX: 7, gridY: 5, colorName: 'yellow' },
-    ]
-  },
-  {
-    name: "Orbiting Pinball",
-    description: "Bumper pegs push bubbles left and right. Unleash double cushion trick-shots!",
-    maxAmmo: 14,
-    gravityY: 0.12,
-    bounceElasticity: 0.90,
-    pegs: [
-      { x: 90, y: 320, type: 'bouncy' },
-      { x: 160, y: 410, type: 'normal' },
-      { x: 230, y: 320, type: 'bouncy' },
-      { x: 350, y: 320, type: 'bouncy' },
-      { x: 420, y: 410, type: 'normal' },
-      { x: 490, y: 320, type: 'bouncy' },
-      { x: 290, y: 450, type: 'score-multiplier' },
-      { x: 200, y: 530, type: 'normal' },
-      { x: 380, y: 530, type: 'normal' },
-      { x: 290, y: 590, type: 'normal' }
-    ],
-    initialBubbles: [
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[i % 3] })),
-      ...Array.from({ length: 14 }, (_, i) => ({ gridX: i, gridY: 1, colorName: BUBBLE_COLOR_KEYS[(i + 1) % 3] })),
-      { gridX: 2, gridY: 2, colorName: 'orange' },
-      { gridX: 2, gridY: 3, colorName: 'orange' },
-      { gridX: 2, gridY: 4, colorName: 'orange' },
-      { gridX: 6, gridY: 2, colorName: 'mint' },
-      { gridX: 6, gridY: 3, colorName: 'mint' },
-      { gridX: 6, gridY: 4, colorName: 'mint' },
-      { gridX: 10, gridY: 2, colorName: 'pink' },
-      { gridX: 10, gridY: 3, colorName: 'pink' },
-      { gridX: 10, gridY: 4, colorName: 'pink' },
-      { gridX: 12, gridY: 2, colorName: 'cyan' },
-      { gridX: 12, gridY: 3, colorName: 'cyan' },
-    ]
-  },
-  {
-    name: "Infinity Splash",
-    description: "Extremely dense peg rows and multiple explosive bombs. Ultimate bouncy havoc!",
-    maxAmmo: 12,
-    gravityY: 0.14,
-    bounceElasticity: 0.95,
-    pegs: [
-      { x: 100, y: 340, type: 'bomb' },
-      { x: 180, y: 380, type: 'score-multiplier' },
-      { x: 290, y: 360, type: 'normal' },
-      { x: 400, y: 380, type: 'score-multiplier' },
-      { x: 480, y: 340, type: 'bomb' },
-      { x: 140, y: 470, type: 'bouncy' },
-      { x: 290, y: 450, type: 'bomb' },
-      { x: 440, y: 470, type: 'bouncy' },
-      { x: 70, y: 560, type: 'normal' },
-      { x: 200, y: 560, type: 'normal' },
-      { x: 290, y: 570, type: 'score-multiplier' },
-      { x: 380, y: 560, type: 'normal' },
-      { x: 510, y: 560, type: 'normal' },
-    ],
-    initialBubbles: [
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 0, colorName: BUBBLE_COLOR_KEYS[Math.floor(Math.random() * 6)] })),
-      ...Array.from({ length: 14 }, (_, i) => ({ gridX: i, gridY: 1, colorName: BUBBLE_COLOR_KEYS[Math.floor(Math.random() * 6)] })),
-      ...Array.from({ length: 15 }, (_, i) => ({ gridX: i, gridY: 2, colorName: BUBBLE_COLOR_KEYS[Math.floor(Math.random() * 6)] })),
-      { gridX: 4, gridY: 3, colorName: 'pink' },
-      { gridX: 4, gridY: 4, colorName: 'pink' },
-      { gridX: 7, gridY: 3, colorName: 'yellow' },
-      { gridX: 7, gridY: 4, colorName: 'yellow' },
-      { gridX: 10, gridY: 3, colorName: 'lavender' },
-      { gridX: 10, gridY: 4, colorName: 'lavender' },
-    ]
-  }
-];
 
 interface DifficultySetting {
   id: 'easy' | 'medium' | 'hard' | 'nightmare';
@@ -341,6 +168,16 @@ export default function GameBoard() {
   // React state for HUD rendering
   const [gameState, setGameState] = useState<'start' | 'playing' | 'game_over' | 'victory' | 'paused'>('start');
   const [currentLevelIdx, setCurrentLevelIdx] = useState(0);
+  const [unlockedLevel, setUnlockedLevel] = useState<number>(() => {
+    try {
+      const saved = localStorage.getItem('bubble_shooter_unlocked_level');
+      return saved ? Math.min(TOTAL_LEVELS, Math.max(1, parseInt(saved, 10))) : 1;
+    } catch {
+      return 1;
+    }
+  });
+  const unlockedLevelRef = useRef<number>(1);
+  const [selectedSector, setSelectedSector] = useState<number>(0);
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard' | 'nightmare'>('medium');
   const [timeLeft, setTimeLeft] = useState<number>(90);
   const [comboCount, setComboCount] = useState(0);
@@ -378,6 +215,10 @@ export default function GameBoard() {
   useEffect(() => {
     currentLevelIdxRef.current = currentLevelIdx;
   }, [currentLevelIdx]);
+
+  useEffect(() => {
+    unlockedLevelRef.current = unlockedLevel;
+  }, [unlockedLevel]);
 
   useEffect(() => {
     currentBubbleColorRef.current = currentBubbleColor;
@@ -427,12 +268,20 @@ export default function GameBoard() {
   }, []);
 
   // Save game data
-  const saveGameData = useCallback((scoreToSave?: number) => {
+  const saveGameData = useCallback((scoreToSave?: number, customUnlocked?: number) => {
+    const bestScore = Math.max(localBest, scoreToSave || stats.score);
+    const unlocked = customUnlocked || unlockedLevelRef.current;
     const payload = {
-      localBest: Math.max(localBest, scoreToSave || stats.score),
+      localBest: bestScore,
+      unlockedLevel: unlocked,
       isMuted,
       lastPlayed: Date.now()
     };
+    try {
+      localStorage.setItem('bubble_shooter_unlocked_level', String(unlocked));
+    } catch {
+      // safe fallback
+    }
     PlatformManager.saveData(payload);
   }, [localBest, stats.score, isMuted]);
 
@@ -559,6 +408,15 @@ export default function GameBoard() {
         const saved = await PlatformManager.loadData();
         if (saved && typeof saved === 'object') {
           if (saved.localBest) setLocalBest(saved.localBest);
+          if (typeof saved.unlockedLevel === 'number' && saved.unlockedLevel > 0) {
+            const val = Math.min(TOTAL_LEVELS, saved.unlockedLevel);
+            setUnlockedLevel(prev => Math.max(prev, val));
+            try {
+              localStorage.setItem('bubble_shooter_unlocked_level', String(val));
+            } catch {
+              // Ignore
+            }
+          }
           if (typeof saved.isMuted === 'boolean') {
             setIsMuted(saved.isMuted);
             gameAudio.setMute(saved.isMuted);
@@ -1301,6 +1159,9 @@ export default function GameBoard() {
       if (bubbleCountLeft === 0 && gameStateRef.current === 'playing' && state.fallingBubbles.length === 0) {
         setGameState('victory');
         gameAudio.playChime(6);
+        const nextUnlocked = Math.min(TOTAL_LEVELS, Math.max(unlockedLevelRef.current, currentLevelIdxRef.current + 2));
+        setUnlockedLevel(nextUnlocked);
+        saveGameData(undefined, nextUnlocked);
       } else if (stats.remainingAmmo === 0 && !state.activeBubble && state.fallingBubbles.length === 0 && gameStateRef.current === 'playing') {
         setTimeout(() => {
           setGameState(curr => (curr === 'playing' ? 'game_over' : curr));
@@ -1713,13 +1574,17 @@ export default function GameBoard() {
         {/* Left: Level Pill */}
         <div className="flex items-center gap-1.5 pointer-events-auto">
           <button
-            onClick={() => setShowLevelSelect(true)}
+            onClick={() => {
+              gameAudio.playClick();
+              setSelectedSector(Math.floor(currentLevelIdx / 10));
+              setShowLevelSelect(true);
+            }}
             className="apple-glass-pill px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white hover:bg-white/15 transition-all cursor-pointer shadow-md"
-            title="Switch Level"
+            title="Select Level"
           >
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
             <span className="tracking-wide uppercase font-mono text-[11px]">
-              LVL {currentLevelIdx + 1}
+              LVL {currentLevelIdx + 1}<span className="text-white/40">/{TOTAL_LEVELS}</span>
             </span>
           </button>
         </div>
@@ -1896,6 +1761,27 @@ export default function GameBoard() {
                 </div>
               )}
 
+              {/* Mission / Zone Selector */}
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-3 flex items-center justify-between font-mono text-xs">
+                <div className="text-left">
+                  <div className="text-[10px] uppercase font-bold text-slate-400">Mission Target</div>
+                  <div className="text-xs font-black text-indigo-300">
+                    Lv {currentLevelIdx + 1}: {PRESET_LEVELS[currentLevelIdx]?.sector}
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    gameAudio.playClick();
+                    setSelectedSector(Math.floor(currentLevelIdx / 10));
+                    setShowLevelSelect(true);
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-600/40 hover:bg-indigo-600/60 border border-indigo-400/40 text-white font-bold text-xs uppercase transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+                >
+                  <Layers className="w-3.5 h-3.5 text-indigo-300" />
+                  <span>Zones</span>
+                </button>
+              </div>
+
               <div className="space-y-1.5 text-left">
                 <span className="text-[10px] uppercase font-bold tracking-widest text-slate-400">Intensity Mode</span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2015,7 +1901,12 @@ export default function GameBoard() {
               </div>
 
               <div className="space-y-1">
-                <h2 className="text-2xl font-black tracking-tight text-white uppercase italic">LEVEL COMPLETE!</h2>
+                <div className="text-[11px] font-mono font-bold tracking-wider text-emerald-400 uppercase">
+                  SECTOR {Math.floor(currentLevelIdx / 10) + 1} • {PRESET_LEVELS[currentLevelIdx]?.sector}
+                </div>
+                <h2 className="text-2xl font-black tracking-tight text-white uppercase italic">
+                  LEVEL {currentLevelIdx + 1} COMPLETE!
+                </h2>
                 <div className="flex justify-center gap-1 text-lg">⭐⭐⭐</div>
               </div>
 
@@ -2035,7 +1926,7 @@ export default function GameBoard() {
                   onClick={handleNextLevel}
                   className="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-95 text-white font-bold transition-all flex items-center justify-center gap-2 text-sm shadow-lg shadow-emerald-500/25 uppercase cursor-pointer"
                 >
-                  <span>{currentLevelIdx < PRESET_LEVELS.length - 1 ? 'NEXT LEVEL' : 'PLAY AGAIN'}</span>
+                  <span>{currentLevelIdx < PRESET_LEVELS.length - 1 ? `NEXT LEVEL (${currentLevelIdx + 2}/${TOTAL_LEVELS})` : 'PLAY AGAIN'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
 
@@ -2115,50 +2006,154 @@ export default function GameBoard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-slate-950/85 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center z-30"
+            className="absolute inset-0 bg-slate-950/85 backdrop-blur-xl flex flex-col items-center justify-center p-4 text-center z-30"
           >
-            <div className="apple-glass p-6 rounded-3xl max-w-sm w-full space-y-4 shadow-2xl relative text-left">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-white flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-400" />
-                  <span>SELECT ZONE</span>
-                </h3>
+            <div className="apple-glass p-5 rounded-3xl max-w-sm w-full space-y-3.5 shadow-2xl relative text-left">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400">
+                    <Layers className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-black uppercase tracking-wider text-white">
+                      MISSION DIRECTORY
+                    </h3>
+                    <div className="text-[10px] font-mono text-emerald-400">
+                      {unlockedLevel} / {TOTAL_LEVELS} UNLOCKED
+                    </div>
+                  </div>
+                </div>
                 <button
                   onClick={() => setShowLevelSelect(false)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
+                  title="Close"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="space-y-2 max-h-[260px] overflow-y-auto pr-1">
-                {PRESET_LEVELS.map((lvl, index) => {
-                  const isCurrent = index === currentLevelIdx;
+              {/* Sector Navigator */}
+              <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl p-2">
+                <button
+                  onClick={() => {
+                    gameAudio.playClick();
+                    setSelectedSector(s => Math.max(0, s - 1));
+                  }}
+                  disabled={selectedSector === 0}
+                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  title="Previous Sector"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <div className="text-center px-2 min-w-0">
+                  <div className="text-[9px] font-mono uppercase tracking-widest text-indigo-300">
+                    SECTOR {selectedSector + 1} OF {SECTOR_NAMES.length}
+                  </div>
+                  <div className="text-xs font-bold text-white truncate max-w-[190px]">
+                    {SECTOR_NAMES[selectedSector]}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => {
+                    gameAudio.playClick();
+                    setSelectedSector(s => Math.min(SECTOR_NAMES.length - 1, s + 1));
+                  }}
+                  disabled={selectedSector === SECTOR_NAMES.length - 1}
+                  className="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-white disabled:opacity-20 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  title="Next Sector"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Sector Jump Pills */}
+              <div className="flex items-center justify-between gap-1 px-1">
+                {SECTOR_NAMES.map((_, sIdx) => {
+                  const isCurSector = sIdx === selectedSector;
+                  const isSectorUnlocked = sIdx * 10 < unlockedLevel;
                   return (
                     <button
-                      key={index}
+                      key={sIdx}
                       onClick={() => {
                         gameAudio.playClick();
-                        setCurrentLevelIdx(index);
-                        initLevel(index);
-                        setShowLevelSelect(false);
+                        setSelectedSector(sIdx);
                       }}
-                      className={`w-full p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                      className={`flex-1 py-1 rounded-md text-[9px] font-mono font-bold transition-all cursor-pointer ${
+                        isCurSector
+                          ? 'bg-indigo-500 text-white shadow-sm'
+                          : isSectorUnlocked
+                          ? 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
+                          : 'bg-white/[0.02] text-slate-600'
+                      }`}
+                      title={`Sector ${sIdx + 1}: ${SECTOR_NAMES[sIdx]}`}
+                    >
+                      {sIdx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 10 Levels Grid (5 cols x 2 rows) */}
+              <div className="grid grid-cols-5 gap-2">
+                {Array.from({ length: 10 }, (_, i) => {
+                  const levelNum = selectedSector * 10 + i + 1;
+                  const levelIdx = levelNum - 1;
+                  const isUnlocked = levelNum <= unlockedLevel;
+                  const isCurrent = levelIdx === currentLevelIdx;
+
+                  if (!isUnlocked) {
+                    return (
+                      <div
+                        key={levelNum}
+                        className="h-12 rounded-xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center text-slate-600 opacity-60 cursor-not-allowed select-none"
+                      >
+                        <Lock className="w-3.5 h-3.5 mb-0.5 text-slate-500" />
+                        <span className="text-[10px] font-mono leading-none">{levelNum}</span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <button
+                      key={levelNum}
+                      onClick={() => {
+                        gameAudio.playClick();
+                        setCurrentLevelIdx(levelIdx);
+                        initLevel(levelIdx);
+                        setShowLevelSelect(false);
+                        if (gameState === 'victory' || gameState === 'game_over') {
+                          setGameState('playing');
+                        }
+                      }}
+                      className={`h-12 rounded-xl border flex flex-col items-center justify-center transition-all cursor-pointer ${
                         isCurrent
-                          ? 'bg-indigo-600/30 border-indigo-400 text-white shadow-md'
-                          : 'bg-white/5 border-white/5 text-slate-300 hover:bg-white/10 hover:text-white'
+                          ? 'bg-gradient-to-b from-indigo-500 to-indigo-700 border-indigo-400 text-white shadow-lg shadow-indigo-500/30 scale-[1.03]'
+                          : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/15 hover:border-white/20 hover:text-white'
                       }`}
                     >
-                      <div>
-                        <div className="text-xs font-bold">{lvl.name}</div>
-                        <div className="text-[10px] text-slate-400 font-sans line-clamp-1">{lvl.description}</div>
-                      </div>
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-black/40 border border-white/10 text-indigo-300">
-                        0{index + 1}
+                      <span className="text-xs font-mono font-black leading-none">
+                        {levelNum}
+                      </span>
+                      <span className={`text-[9px] mt-1 leading-none ${isCurrent ? 'text-amber-300' : 'text-amber-400/80'}`}>
+                        ★
                       </span>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Sector Tactical Intel Card */}
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-2.5 font-mono text-[10px] space-y-1">
+                <div className="flex items-center justify-between text-slate-400">
+                  <span className="text-indigo-300 uppercase font-bold">TACTICAL INTEL</span>
+                  <span>AMMO: {PRESET_LEVELS[selectedSector * 10]?.maxAmmo} BALLS</span>
+                </div>
+                <div className="text-slate-300 font-sans line-clamp-1">
+                  {PRESET_LEVELS[selectedSector * 10]?.description}
+                </div>
               </div>
             </div>
           </motion.div>
