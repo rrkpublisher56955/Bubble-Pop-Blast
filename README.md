@@ -20,6 +20,8 @@
 ### 🌟 Key Highlights
 
 - **Pure Video Game Experience**: Zero website chrome, zero sidebars, and zero tech jargon panels. The canvas is the hero, surrounded only by a floating Apple Glass HUD and spring modals.
+- **120 Missions Across 12 Themed Sectors**: Expansive campaign scaling from Neon Nursery to Omega Horizon, featuring distinct peg arrangements, gravity variations, and dynamic bubble formations.
+- **Interactive Mission Directory & Progression**: Track unlocked missions, star scores, and tactical level intel with a 12-sector paginated grid modal synchronized across localStorage and platform cloud saves.
 - **100% Native YouTube Playables SDK Integration**: Full compliance with Google’s official Playables Certification checklist—zero aggregators, zero Playgama.
 - **13 Multi-Platform Adapters**: Auto-detects runtime host and binds lifecycle, audio, ads, and storage natively.
 - **Apple Liquid Glass Design**: Blur-filtered HUD pills, spring-damped modal sheets, tactile feedback, and SF Pro typography.
@@ -90,6 +92,27 @@ flowchart TD
 | **Reddit & MSN** | `postMessage` Bridge | `localStorage` | Container Embed Ads | `builds/reddit-msn.zip` |
 
 ---
+
+---
+
+## 🌌 120 Missions Across 12 Themed Sectors
+
+Bubble Pop Blast features an expansive campaign containing 120 progressively challenging levels organized into 12 themed sectors:
+
+| Sector | Levels | Theme & Mechanics |
+| :---: | :---: | :--- |
+| **01** | **Lv 1–10** | **Neon Nursery** — Introduction to kinetic bounces and gentle gravity |
+| **02** | **Lv 11–20** | **Peg Forest** — Dense bumper layouts guarding color-matched pockets |
+| **03** | **Lv 21–30** | **Cascade Cavern** — Core cascade formations and multiplier routes |
+| **04** | **Lv 31–40** | **Detonation Depot** — High-yield explosive bombs and chain reactions |
+| **05** | **Lv 41–50** | **Prism Peaks** — 5-color high-altitude formations requiring precise angles |
+| **06** | **Lv 51–60** | **Quantum Orbit** — Orbital bumper rings requiring dual-wall bank shots |
+| **07** | **Lv 61–70** | **Vortex Valley** — Asymmetric peg funnels and swirling bubble clusters |
+| **08** | **Lv 71–80** | **Hyperdrive Haven** — High-elasticity bumpers and tight ammo restrictions |
+| **09** | **Lv 81–90** | **Cosmic Core** — Massive hexagonal rings surrounding static central cores |
+| **10** | **Lv 91–100** | **Antigravity Abyss** — Heavy gravitational pulls and complex clusters |
+| **11** | **Lv 101–110** | **Solar Flare (Master)** — 6-color master gauntlets with extreme precision demands |
+| **12** | **Lv 111–120** | **Omega Horizon (Master)** — The ultimate pinball shooter challenge |
 
 ## 🕹 Game Mechanics & Controls
 
