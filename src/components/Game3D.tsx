@@ -86,6 +86,8 @@ interface Game3DProps {
     endlessBestScore: number
   ) => void;
   initialMuted: boolean;
+  onFirstFrame?: () => void;
+  onWebGLError?: () => void;
 }
 
 // Pre-allocated scratch math helpers (zero GC inside animation loop)
@@ -202,14 +204,18 @@ function readStorageJSON<T>(key: string, fallback: T): T {
 }
 
 export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
-  { onHudUpdate, onProgressSaved, initialMuted },
+  { onHudUpdate, onProgressSaved, initialMuted, onFirstFrame, onWebGLError },
   ref
 ) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const onHudUpdateRef = useRef(onHudUpdate);
   const onProgressSavedRef = useRef(onProgressSaved);
+  const onFirstFrameRef = useRef(onFirstFrame);
+  const onWebGLErrorRef = useRef(onWebGLError);
   onHudUpdateRef.current = onHudUpdate;
   onProgressSavedRef.current = onProgressSaved;
+  onFirstFrameRef.current = onFirstFrame;
+  onWebGLErrorRef.current = onWebGLError;
 
   // Imperative actions wired once the engine mounts
   const actionsRef = useRef<Game3DHandle>({
@@ -247,10 +253,17 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
     gameAudio.setMute(initialMuted);
 
     const isSoftwareGl = detectSoftwareWebGL();
-    const renderer = new THREE.WebGLRenderer({
-      antialias: !isSoftwareGl,
-      powerPreference: 'high-performance',
-    });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !isSoftwareGl,
+        powerPreference: 'high-performance',
+      });
+    } catch (err) {
+      console.warn('[Game3D] WebGL initialization failed, switching to 2D Arcade:', err);
+      onWebGLErrorRef.current?.();
+      return;
+    }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -2702,6 +2715,7 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
     // Rock-solid single animation loop with fixed-timestep accumulator, hitstop & software-WebGL pacing
     let frameId = 0;
     let disposed = false;
+    let reportedFirstFrame = false;
     let accumulator = 0;
     const clock = new THREE.Clock();
 
@@ -2748,6 +2762,11 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
 
       if (composer) composer.render();
       else renderer.render(scene, camera);
+
+      if (!reportedFirstFrame) {
+        reportedFirstFrame = true;
+        onFirstFrameRef.current?.();
+      }
 
       if (isSoftwareGl) afterDraw(tick);
       else frameId = requestAnimationFrame(tick);

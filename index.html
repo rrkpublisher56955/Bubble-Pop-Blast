@@ -1,15 +1,26 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <!-- YouTube Playables SDK MUST be loaded before any game code -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Bubble Pop Blast 3D</title>
-    <meta name="description" content="A 3D physics-based bubble shooter with PBR glass orbs, rubbery peg bounces, power-ups, and 55 progressive levels." />
-    <meta property="og:title" content="Bubble Pop Blast 3D" />
-    <meta property="og:description" content="A 3D physics-based bubble shooter with PBR glass orbs, rubbery bounces, power-ups, and 55 progressive levels." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Bubble Pop Blast — 3D &amp; Arcade Shooter</title>
+    <meta name="description" content="A unified 3D PBR physics &amp; 2D Peggle-hybrid bubble shooter featuring 55 3D levels, boss battles, endless mode, 120 classic arcade missions, and 13 native platform SDKs." />
+    <meta property="og:title" content="Bubble Pop Blast — 3D &amp; Arcade Shooter" />
+    <meta property="og:description" content="A unified 3D PBR physics &amp; 2D Peggle-hybrid bubble shooter featuring 55 3D levels, boss battles, endless mode, and 120 classic arcade missions." />
+
+    <!-- PWA & Mobile Meta Tags -->
+    <meta name="theme-color" content="#060b16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Bubble Pop Blast" />
+    <meta name="application-name" content="Bubble Pop Blast" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="bg-[#060b16] text-slate-100 overflow-hidden select-none m-0 p-0 w-screen h-screen">
+    <div id="root" class="w-full h-full overflow-hidden"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
