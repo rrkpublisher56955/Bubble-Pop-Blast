@@ -246,7 +246,9 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
     spawnTimer: number;
   }>({
     pegs: [],
-    bubbleGrid: [],
+    bubbleGrid: Array.from({ length: HEX_GRID_ROWS }, (_, r) =>
+      Array(r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS).fill(null)
+    ),
     activeBubble: null,
     fallingBubbles: [],
     particles: [],
@@ -404,6 +406,11 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
     });
     gameAudio.playClick();
   }, []);
+
+  // Pre-populate initial board so first canvas frame renders cleanly behind Start overlay
+  useEffect(() => {
+    initLevel(currentLevelIdxRef.current, difficultyRef.current);
+  }, [initLevel]);
 
   // PlatformManager initialization and event subscriptions
   useEffect(() => {
@@ -1135,7 +1142,7 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
         const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
         for (let c = 0; c < maxCols; c++) {
-          const b = state.bubbleGrid[r][c];
+          const b = state.bubbleGrid[r]?.[c];
           if (b) {
             b.wiggleX += b.wiggleDx;
             b.wiggleY += b.wiggleDy;
@@ -1156,7 +1163,7 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
         const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
         for (let c = 0; c < maxCols; c++) {
-          if (state.bubbleGrid[r][c] !== null) bubbleCountLeft++;
+          if (state.bubbleGrid[r]?.[c] != null) bubbleCountLeft++;
         }
       }
 
@@ -1208,7 +1215,7 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
       for (let r = 0; r < HEX_GRID_ROWS; r++) {
         const maxCols = r % 2 !== 0 ? HEX_GRID_COLS - 1 : HEX_GRID_COLS;
         for (let c = 0; c < maxCols; c++) {
-          const b = state.bubbleGrid[r][c];
+          const b = state.bubbleGrid[r]?.[c];
           if (b) {
             drawGlobe(ctx, b.x + b.wiggleX, b.y + b.wiggleY, b.radius, b.colorName);
           }
