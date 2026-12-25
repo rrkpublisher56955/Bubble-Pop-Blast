@@ -22,8 +22,8 @@
   <img src="https://img.shields.io/badge/License-MIT-A855F7?style=flat-square" alt="MIT License" />
 </p>
 
-> *"Not a webpage — a pure, edge-to-edge physics arcade experience."*  
-> **Bubble Pop Blast** unites a full **3D PBR WebGL Arena** and a **2D Apple Liquid Glass Arcade** into one lightweight, zero-asset procedural game engine.
+> **"This is not a site — this is a game."**  
+> **Bubble Pop Blast** is an edge-to-edge fullscreen arcade video game uniting a **3D PBR WebGL Arena** and a **2D Apple Liquid Glass Arcade** into one zero-asset procedural game engine.
 
 </div>
 

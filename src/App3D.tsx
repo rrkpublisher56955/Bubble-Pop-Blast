@@ -9,6 +9,8 @@ import {
   Home,
   Infinity as InfinityIcon,
   Layers,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   RefreshCw,
@@ -25,6 +27,7 @@ import LevelSelectModal from './components/LevelSelectModal';
 import LeaderboardModal from './components/LeaderboardModal';
 import { BUBBLE_COLORS, DIFFICULTY_SETTINGS, LEVELS } from './data/levels';
 import { PlatformManager } from './platform';
+import { isFullscreenActive, toggleGameFullscreen } from './utils/fullscreen';
 import {
   CameraMode,
   DifficultyKey,
@@ -179,6 +182,7 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
   });
 
   const [isMuted, setIsMuted] = useState<boolean>(initialMuted);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(isFullscreenActive);
   const [difficulty, setDifficulty] = useState<DifficultyKey>('medium');
   const [dockOpen, setDockOpen] = useState<boolean>(true);
   const [levelsOpen, setLevelsOpen] = useState<boolean>(false);
@@ -322,6 +326,9 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
       setIsMuted(!enabled);
       gameRef.current?.setMuted(!enabled);
     });
+    const syncFullscreen = () => setIsFullscreen(isFullscreenActive());
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
   }, []);
 
   const nextSwatch = BUBBLE_COLORS[hud.nextColor] || BUBBLE_COLORS.cyan;
@@ -392,6 +399,17 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
               aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
             >
               {isMuted ? <VolumeX className="w-4 h-4 text-slate-400" /> : <Volume2 className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => {
+                toggleGameFullscreen().then(setIsFullscreen);
+              }}
+              className="p-2 rounded-lg text-slate-200 border border-white/15 transition-colors hover:bg-white/15 cursor-pointer"
+              style={{ backgroundColor: 'rgba(6, 11, 22, 0.72)' }}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Game'}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
           </div>
 
@@ -650,6 +668,17 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
                 title="Restart"
               >
                 <RotateCcw className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => {
+                  toggleGameFullscreen().then(setIsFullscreen);
+                }}
+                className="p-2 rounded-lg text-slate-200 bg-white/8 hover:bg-white/15 border border-white/10 transition-colors cursor-pointer"
+                aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Game'}
+              >
+                {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
               </button>
             </div>
           </header>

@@ -12,6 +12,7 @@ import {
   Particle,
 } from '../types2d';
 import { gameAudio } from '../utils/audio';
+import { isFullscreenActive, toggleGameFullscreen } from '../utils/fullscreen';
 import { PlatformManager } from '../platform';
 import { PRESET_LEVELS, TOTAL_LEVELS, LevelConfig, SECTOR_NAMES } from '../data/levels2d';
 import { 
@@ -28,6 +29,8 @@ import {
   Trophy, 
   Gift, 
   Layers, 
+  Maximize2,
+  Minimize2,
   X,
   Lock,
   ChevronLeft,
@@ -190,6 +193,7 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
   const [localBest, setLocalBest] = useState<number>(0);
   const [showLevelSelect, setShowLevelSelect] = useState(false);
   const [adLoading, setAdLoading] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(isFullscreenActive);
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('bubble_shooter_sound_muted') === 'true';
@@ -453,6 +457,9 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
       setIsMuted(!enabled);
       gameAudio.setMute(!enabled);
     });
+    const syncFullscreen = () => setIsFullscreen(isFullscreenActive());
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
   }, [saveGameData]);
 
   // Start game handler: triggers YouTube gameReady and starts action
@@ -1654,6 +1661,17 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
             title={isMuted ? "Unmute Sound" : "Mute Sound"}
           >
             {isMuted ? <VolumeX className="w-3.5 h-3.5 text-rose-400" /> : <Volume2 className="w-3.5 h-3.5 text-slate-200" />}
+          </button>
+
+          <button
+            onClick={() => {
+              gameAudio.playClick();
+              toggleGameFullscreen().then(setIsFullscreen);
+            }}
+            className="apple-glass-pill p-1.5 rounded-full text-slate-300 hover:text-white transition-all cursor-pointer shadow-md"
+            title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Game"}
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-slate-200" /> : <Maximize2 className="w-3.5 h-3.5 text-slate-200" />}
           </button>
 
           {gameState === 'playing' && (
