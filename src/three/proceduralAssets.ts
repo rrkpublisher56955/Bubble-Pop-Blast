@@ -784,7 +784,45 @@ export function buildChapterBackdrop(chapter: number, accentHex: number): Chapte
     metalness: 0.88,
     roughness: 0.32,
   });
-  mats.push(accentMat, glassMat, metalMat);
+  const stageFloorMat = new THREE.MeshStandardMaterial({
+    color: 0x0b1224,
+    metalness: 0.72,
+    roughness: 0.38,
+  });
+  const horizonLineMat = new THREE.MeshBasicMaterial({
+    color: accentHex,
+    transparent: true,
+    opacity: 0.22,
+  });
+  mats.push(accentMat, glassMat, metalMat, stageFloorMat, horizonLineMat);
+
+  // Sweeping widescreen stage deck & outer wing columns so 16:9 / 21:9 monitors stay immersed
+  const floorGeo = new THREE.PlaneGeometry(88, 36);
+  const floor = new THREE.Mesh(floorGeo, stageFloorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -WORLD_H / 2 - 0.85, -8);
+  floor.receiveShadow = true;
+  group.add(floor);
+  geos.push(floorGeo);
+
+  const deckRingGeo = new THREE.RingGeometry(8.5, 8.65, 64);
+  const deckRing2Geo = new THREE.RingGeometry(14.5, 14.62, 64);
+  const deckRing = new THREE.Mesh(deckRingGeo, horizonLineMat);
+  deckRing.rotation.x = -Math.PI / 2;
+  deckRing.position.set(0, -WORLD_H / 2 - 0.82, -1.5);
+  const deckRing2 = new THREE.Mesh(deckRing2Geo, horizonLineMat);
+  deckRing2.rotation.x = -Math.PI / 2;
+  deckRing2.position.set(0, -WORLD_H / 2 - 0.82, -1.5);
+  group.add(deckRing, deckRing2);
+  geos.push(deckRingGeo, deckRing2Geo);
+
+  const outerWingGeo = new THREE.CylinderGeometry(0.18, 0.22, 26, 8);
+  geos.push(outerWingGeo);
+  [-17.5, -14.2, 14.2, 17.5].forEach((wx, idx) => {
+    const col = new THREE.Mesh(outerWingGeo, idx % 2 === 0 ? glassMat : metalMat);
+    col.position.set(wx, 0, -6.5 - (idx % 2) * 3.0);
+    group.add(col);
+  });
 
   if (chapter === 1) {
     // Glass Atrium — luminous crystalline octahedrons, halo rings, vertical glass pillars
@@ -804,12 +842,12 @@ export function buildChapterBackdrop(chapter: number, accentHex: number): Chapte
     group.add(ring);
 
     const crystals: { mesh: THREE.Mesh; baseY: number; phase: number; speed: number }[] = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 14; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const m = new THREE.Mesh(crystalGeo, i % 3 === 0 ? accentMat : glassMat);
-      const bx = side * (8.2 + (i % 4) * 1.45);
-      const by = -6 + (i / 9) * 12;
-      m.position.set(bx, by, -3.5 - (i % 3) * 1.8);
+      const bx = side * (8.2 + (i % 6) * 1.9);
+      const by = -6.5 + (i / 13) * 13;
+      m.position.set(bx, by, -3.5 - (i % 3) * 2.0);
       m.scale.setScalar(0.55 + (i % 3) * 0.35);
       group.add(m);
       crystals.push({ mesh: m, baseY: by, phase: i * 0.9, speed: 0.45 + (i % 3) * 0.15 });

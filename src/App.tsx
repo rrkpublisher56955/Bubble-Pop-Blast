@@ -59,8 +59,8 @@ export default function App() {
       <div className="absolute bottom-[-10%] right-[-10%] w-[45vw] h-[45vw] max-w-[550px] max-h-[550px] bg-pink-500/10 rounded-full blur-[130px] pointer-events-none" />
       <div className="absolute top-[35%] left-[30%] w-[35vw] h-[35vw] max-w-[400px] max-h-[400px] bg-indigo-600/5 rounded-full blur-[100px] pointer-events-none" />
 
-      {/* Edge-to-edge on mobile, arcade cabinet on desktop */}
-      <main className="w-full h-full flex items-center justify-center p-0 sm:p-3 z-10">
+      {/* Edge-to-edge full-height arcade stage */}
+      <main className="w-full h-full flex items-center justify-center p-0 z-10">
         <GameBoard onSwitchTo3D={() => setEdition('3d')} />
       </main>
     </div>

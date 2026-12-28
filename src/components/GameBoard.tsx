@@ -838,6 +838,9 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
       if (e.key === 'd' || e.key === 'D') {
         shooterAngleRef.current = Math.min(-0.15, shooterAngleRef.current + 0.05);
       }
+      if (e.key === 'f' || e.key === 'F') {
+        toggleGameFullscreen().then(setIsFullscreen);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -1578,12 +1581,10 @@ export default function GameBoard({ onSwitchTo3D }: GameBoardProps) {
 
   return (
     <div 
-      className="relative rounded-3xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(99,102,241,0.25)] bg-slate-950 flex flex-col items-center justify-center select-none"
+      className="relative sm:rounded-3xl overflow-hidden border border-white/10 shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_40px_rgba(99,102,241,0.25)] bg-slate-950 flex flex-col items-center justify-center select-none"
       style={{
-        width: '100%',
-        maxWidth: '520px',
-        aspectRatio: '580 / 760',
-        maxHeight: 'calc(100dvh - 20px)'
+        width: 'min(100vw, calc(100dvh * 580 / 760))',
+        height: 'min(100dvh, calc(100vw * 760 / 580))',
       }}
     >
       

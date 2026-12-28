@@ -302,6 +302,8 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
         setScoresOpen((prev) => !prev);
       } else if (k === 'h') {
         setDockOpen((prev) => !prev);
+      } else if (k === 'f') {
+        toggleGameFullscreen().then(setIsFullscreen);
       } else if (e.key === 'Escape') {
         setLevelsOpen(false);
         setScoresOpen(false);
@@ -404,12 +406,13 @@ export default function App3D({ onSwitchTo2D, onWebGLError }: App3DProps) {
               onClick={() => {
                 toggleGameFullscreen().then(setIsFullscreen);
               }}
-              className="p-2 rounded-lg text-slate-200 border border-white/15 transition-colors hover:bg-white/15 cursor-pointer"
-              style={{ backgroundColor: 'rgba(6, 11, 22, 0.72)' }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-slate-100 border border-white/20 transition-colors hover:bg-white/15 cursor-pointer"
+              style={{ backgroundColor: 'rgba(6, 11, 22, 0.78)' }}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Game'}
+              title="Toggle Fullscreen (F)"
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+              <span>{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
             </button>
           </div>
 

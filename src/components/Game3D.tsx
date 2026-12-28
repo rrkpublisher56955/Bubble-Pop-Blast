@@ -295,9 +295,9 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
       const aspect = w / h;
       camera.aspect = aspect;
       const fovRad = THREE.MathUtils.degToRad(camera.fov);
-      // Fit full board height (with top bar + bottom dock clearance) AND full board width
-      const targetHeight = WORLD_H + 5.2;
-      const targetWidth = WORLD_W + 3.2;
+      // Fill viewport height tightly while keeping top HUD & bottom dock clear
+      const targetHeight = WORLD_H + 2.3;
+      const targetWidth = WORLD_W + 1.8;
       const distV = targetHeight / (2 * Math.tan(fovRad / 2));
       const distH = targetWidth / (2 * Math.tan(fovRad / 2) * aspect);
       baseCameraZ = Math.max(distV, distH);
@@ -308,21 +308,21 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
       if (bloomPass) bloomPass.resolution.set(w, h);
     };
 
-    // Subtle Bloom post-processing on real GPUs only
+    // Subtle Bloom post-processing on real GPUs only (high threshold prevents top-frame white glare)
     let composer: EffectComposer | null = null;
     let bloomPass: UnrealBloomPass | null = null;
     if (!isSoftwareGl) {
       composer = new EffectComposer(renderer);
       composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(800, 600), 0.38, 0.42, 0.88);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(800, 600), 0.22, 0.35, 0.98);
       composer.addPass(bloomPass);
     }
 
     // Studio 3-point lighting rig + explosion flash
-    const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x0d1120, 0.9);
+    const hemiLight = new THREE.HemisphereLight(0xa5d8ff, 0x0d1120, 0.85);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 1.75);
     keyLight.position.set(8, 12, 16);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.width = 1024;
@@ -377,8 +377,8 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
     const turret: TurretRig = buildTurretLauncher(assets);
     scene.add(turret.root);
 
-    // Ambient floating background motes (InstancedMesh)
-    const moteCount = 90;
+    // Ambient floating background motes across full widescreen stage (InstancedMesh)
+    const moteCount = 140;
     const moteGeo = new THREE.OctahedronGeometry(0.06, 0);
     const moteMat = new THREE.MeshBasicMaterial({
       color: 0x7dd3fc,
@@ -388,9 +388,9 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
     const moteMesh = new THREE.InstancedMesh(moteGeo, moteMat, moteCount);
     moteMesh.frustumCulled = false;
     const moteData = Array.from({ length: moteCount }, () => ({
-      x: (Math.random() - 0.5) * 32,
-      y: (Math.random() - 0.5) * 24,
-      z: -2 - Math.random() * 14,
+      x: (Math.random() - 0.5) * 46,
+      y: (Math.random() - 0.5) * 26,
+      z: -2 - Math.random() * 16,
       speed: 0.15 + Math.random() * 0.45,
       phase: Math.random() * Math.PI * 2,
       scale: 0.5 + Math.random() * 1.4,
@@ -2709,6 +2709,8 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
 
     // Initial sizing & level load (starts smoothly on Live 3D Title Screen!)
     handleResize();
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => handleResize()) : null;
+    resizeObserver?.observe(container);
     loadLevel(0, 'medium', 'title', 'campaign');
     if (!isSoftwareGl) renderer.compile(scene, camera);
 
@@ -2789,6 +2791,7 @@ export const Game3D = forwardRef<Game3DHandle, Game3DProps>(function Game3D(
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
 
       clearSceneEntities();
       backdropRig?.dispose();
